@@ -9,7 +9,11 @@ function material(cube: boolean) {
       gain: { value: 1 },
       bloom: { value: 0 },
       warmth: { value: 0 },
-      pitch: { value: new T.Vector2() },
+      pitch: { value: 0 },
+      sky: { value: null },
+      toWorld: { value: new T.Matrix4() },
+      toClip: { value: new T.Matrix4() },
+      zoomed: { value: false },
       toneMappingExposure: { value: 1 },
     },
     side: T.DoubleSide,
@@ -22,54 +26,64 @@ function material(cube: boolean) {
     `
       : `
       varying vec2 coord;
-      void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}
+      varying vec3 ray;
+      uniform mat4 toWorld;
+      void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);ray=(toWorld*gl_Position).xyz;}
     `,
     fragmentShader: `
       #include <tonemapping_pars_fragment>
       uniform float gain, bloom, warmth;
-      uniform vec2 pitch;
-      ${
-        cube
-          ? `
-        varying vec3 ray;
-        uniform samplerCube source;
-        vec3 sampleAt(vec2 offset) {
-          vec3 n=normalize(ray);
-          vec3 u=normalize(cross(abs(n.y)>.99?vec3(1,0,0):vec3(0,1,0),n));
-          return textureCube(source,n+pitch.x*(offset.x*u+offset.y*cross(n,u))).rgb;
+      uniform float pitch;
+      uniform samplerCube sky;
+      varying vec3 ray;
+      ${cube ? '' : 'varying vec2 coord; uniform sampler2D source; uniform mat4 toClip; uniform bool zoomed;'}
+      vec3 bright(vec3 p) {
+        ${
+          cube
+            ? ''
+            : `if(zoomed){
+          vec4 q=toClip*vec4(p,0.);
+          vec2 uv=.5+.5*q.xy/q.w;
+          if(any(greaterThan(abs(uv-.5),vec2(.5)))) return vec3(0.);
+          return max(vec3(0.),texture2D(source,uv).rgb-.35);
         }`
-          : `
-        varying vec2 coord;
-        uniform sampler2D source;
-        vec3 sampleAt(vec2 offset){return texture2D(source,coord+offset*pitch).rgb;}`
+        }
+        return max(vec3(0.),textureCube(sky,p).rgb-.35);
+      }
+      // A permutation-symmetric stencil avoids arbitrary tangent rotations at poles
+      // and treats both sides of a cube boundary identically.
+      vec3 ring(vec3 n,float r){
+        vec3 sum=vec3(0.);
+        for(int i=0;i<4;i++){
+          vec2 d=r*vec2((i%2)==0?-1.:1.,i<2?-1.:1.);
+          sum+=bright(n+vec3(d,0.));
+          sum+=bright(n+vec3(0.,d));
+          sum+=bright(n+vec3(d.x,0.,d.y));
+        }
+        return sum/12.;
       }
       void main(){
-        vec3 c=sampleAt(vec2(0.));
-        if(bloom>0.) {
-          vec3 glow=vec3(0.);
-          for(int i=0;i<16;i++){
-            float a=float(i)*2.39996;
-            vec2 p=vec2(cos(a),sin(a))*exp2(float(i)*.19);
-            glow+=max(vec3(0.),sampleAt(p)-.35);
-          }
-          c+=bloom*glow/16.;
-        }
+        vec3 n=normalize(ray);
+        vec3 c=${cube ? 'textureCube(sky,n).rgb' : 'texture2D(source,coord).rgb'};
+        if(bloom>0.) c+=bloom*mix(ring(n,pitch*1.25),ring(n,pitch*3.6),.32);
         c*=gain*vec3(1.+warmth,1.,1.-warmth);
         gl_FragColor=sRGBTransferOETF(vec4(AgXToneMapping(max(c,vec3(0.))),1.));
       }`,
   });
 }
 
-function configure(m: T.ShaderMaterial, layer: Layer, texture: T.Texture, x: number, y: number) {
-  m.uniforms.source.value = texture;
+function configure(m: T.ShaderMaterial, layer: Layer, sky: T.WebGLCubeRenderTarget | null) {
+  m.uniforms.sky.value = sky?.texture ?? null;
   m.uniforms.gain.value = 2 ** T.MathUtils.clamp(layer.exposure ?? 0, -12, 12);
   m.uniforms.warmth.value = T.MathUtils.clamp(layer.warmth ?? 0, -1, 1);
   m.uniforms.bloom.value = layer.bloom ?? 0;
-  m.uniforms.pitch.value.set(x, y);
+  m.uniforms.pitch.value = sky ? 2 / sky.width : 0;
 }
 
 export class Display {
   private target = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, depthBuffer: false });
+  private sky: T.WebGLCubeRenderTarget | null = null;
+  private key = '';
   private screen = new T.Mesh(new T.PlaneGeometry(2, 2), material(false));
   private camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private scene = new T.Scene();
@@ -85,10 +99,52 @@ export class Display {
     } finally {
       r.setRenderTarget(null);
     }
-    configure(this.screen.material, settings, this.target.texture, 1 / width, 1 / height);
+    const m = this.screen.material;
+    m.uniforms.source.value = this.target.texture;
+    const resolution = Math.max(16, Math.round(height * Math.abs(camera.projectionMatrix.elements[5])));
+    const bloom = (settings.bloom ?? 0) > 0;
+    // Beyond the cube budget, sample the full-resolution viewport to keep
+    // pixel-sized point sources from expanding with camera magnification.
+    m.uniforms.zoomed.value = resolution > 1024;
+    if (bloom) {
+      m.uniforms.toWorld.value.extractRotation(camera.matrixWorld).multiply(camera.projectionMatrixInverse);
+      m.uniforms.toClip.value.copy(m.uniforms.toWorld.value).invert();
+    }
+    if (bloom && resolution <= 1024) {
+      // The direct image stays at screen resolution. Reuse the surrounding
+      // light field while panning. Rebuild for edits, zoom and async textures.
+      const size = resolution;
+      let key = '';
+      scene.traverseVisible((obj) => {
+        if (!(obj instanceof T.Mesh || obj instanceof T.Points || obj instanceof T.Line)) return;
+        key +=
+          '|' +
+          obj.id +
+          ',' +
+          obj.matrixWorld.elements.join(',') +
+          ',' +
+          (obj.material.map?.id ?? 0) +
+          ',' +
+          (obj.material.map?.version ?? 0);
+      });
+      if (!this.sky || size !== this.sky.width || key !== this.key) {
+        if (this.sky?.width !== size) {
+          this.sky?.dispose();
+          this.sky = new T.WebGLCubeRenderTarget(size, { type: T.HalfFloatType, depthBuffer: false });
+        }
+        new T.CubeCamera(0.01, 1000, this.sky).update(r, scene);
+        this.key = key;
+      }
+    } else if (this.sky) {
+      this.sky.dispose();
+      this.sky = null;
+    }
+    configure(m, settings, this.sky);
+    m.uniforms.pitch.value = 2 / resolution;
     r.render(this.scene, this.camera);
   }
   dispose() {
+    this.sky?.dispose();
     this.target.dispose();
     this.screen.geometry.dispose();
     this.screen.material.dispose();
@@ -101,7 +157,7 @@ export function displayCube(r: T.WebGLRenderer, raw: T.WebGLCubeRenderTarget, se
   const mesh = new T.Mesh(new T.BoxGeometry(2, 2, 2), material(true));
   const scene = new T.Scene();
   scene.add(mesh);
-  configure(mesh.material, settings, raw.texture, 2 / size, 2 / size);
+  configure(mesh.material, settings, raw);
   try {
     new T.CubeCamera(0.1, 4, target).update(r, scene);
     return target;
