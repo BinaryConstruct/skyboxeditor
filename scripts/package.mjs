@@ -8,7 +8,7 @@ const browser = await chromium.launch({
   args: process.env.HARDWARE ? ['--use-angle=d3d11'] : ['--enable-unsafe-swiftshader'],
 });
 const timer = setTimeout(() => process.exit(2), 270000);
-const path = 'samples/mixed/';
+const path = process.env.LARGE ? 'samples/large/' : 'samples/mixed/';
 mkdirSync(path, { recursive: true });
 try {
   const p = await browser.newPage({ viewport: { width: 1320, height: 960 } });
@@ -31,12 +31,16 @@ try {
   await p.getByLabel('Environment package', { exact: true }).check();
   await p.locator('.export-panel select').first().selectOption('512');
   await p.locator('.export-panel select').nth(1).selectOption('data');
-  if (process.env.VOLUME) await p.getByLabel('Density slices', { exact: false }).check();
+  if (process.env.VOLUME || process.env.LARGE) await p.getByLabel('Density slices', { exact: false }).check();
+  if (process.env.LARGE) {
+    await p.getByLabel('Grid size').selectOption('128');
+    await p.getByLabel('RGB emission slices').check();
+  }
   await p.screenshot({ path: 'samples/package.png' });
   const download = p.waitForEvent('download', { timeout: 155000 });
   await p.getByRole('button', { name: 'Bake environment package' }).click();
-  await (await download).saveAs('samples/mixed.zip');
-  const files = unzipSync(readFileSync('samples/mixed.zip'));
+  await (await download).saveAs(process.env.LARGE ? 'samples/large.zip' : 'samples/mixed.zip');
+  const files = unzipSync(readFileSync(process.env.LARGE ? 'samples/large.zip' : 'samples/mixed.zip'));
   for (const [file, data] of Object.entries(files)) {
     assert(/^[a-z0-9.-]+$/.test(file));
     writeFileSync(path + file, data);
@@ -48,7 +52,8 @@ try {
   );
   assert(manifest.inventory.every((f) => files[f]));
   assert.deepEqual(errors, []);
-  if (process.env.VOLUME) assert.equal(manifest.volumes[0].images.length, 64);
+  if (process.env.VOLUME) assert.equal(manifest.volumes[0].images.length, process.env.LARGE ? 128 : 64);
+  if (process.env.LARGE) assert.equal(manifest.volumes[0].emission.length, 128);
   console.log(Object.keys(files).length, 'files', errors);
 } finally {
   clearTimeout(timer);

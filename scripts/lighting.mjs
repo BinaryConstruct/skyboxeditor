@@ -16,6 +16,22 @@ try {
     await p.evaluate((x) => sky.setLayers(stack().map((l) => (l.sculpted ? { ...l, lightX: x } : l))), x);
     await p.locator('.viewport canvas').screenshot({ path: 'samples/lamp' + x + '.png' });
   }
+  await p.evaluate(() =>
+    sky.setLayers(
+      stack().map((l) =>
+        l.sculpted ? { ...l, lightX: 0.32, fillX: -0.32, fillY: -0.1, fillPower: 1.2 } : l,
+      ),
+    ),
+  );
+  await p.locator('.viewport canvas').screenshot({ path: 'samples/two-lights.png' });
+  await p.getByText('Scene composition', { exact: true }).click();
+  await p.locator('.field-row').filter({ hasText: 'Plane tilt' }).locator('input[type=number]').fill('18');
+  await p.getByRole('button', { name: 'Apply composition' }).click();
+  await p.waitForFunction(() => stack().some((l) => l.sculpted && l.tilt === 18), null, { timeout: 7000 });
+  await p.locator('.viewport canvas').screenshot({ path: 'samples/tilted.png' });
+  await p.getByText('Seed variations', { exact: true }).click();
+  await p.getByRole('button', { name: 'Undo layout or reroll' }).click();
+  await p.waitForFunction(() => stack().every((l) => !l.tilt), null, { timeout: 7000 });
   const measures = await p.evaluate(async () => {
     const cloud = stack().find((l) => l.sculpted);
     const transmission = async (l) =>

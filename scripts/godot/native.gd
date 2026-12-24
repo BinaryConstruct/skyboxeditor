@@ -87,8 +87,12 @@ func _initialize():
     if energy.r!=1 or energy.g!=1:
         quit(1)
         return
+    var nursery="--nursery" in OS.get_cmdline_user_args()
+    if nursery:
+        folder=ProjectSettings.globalize_path("res://../../samples/nursery/")
     var manifest = JSON.parse_string(FileAccess.get_file_as_string(folder+"environment.json"))
     var recipe=manifest.recipe
+    var base=img(recipe.pop_front().emission) if nursery else null
     var catalog=read_catalog(recipe[0].catalog)
     if catalog==null:
         push_error("Missing or malformed star catalog")
@@ -122,7 +126,9 @@ func _initialize():
             var lon=((x+.5)/w-.5)*TAU
             var ray=Vector3(sin(lon)*cos(lat),sin(lat),-cos(lon)*cos(lat))
             var uv=face_uv(ray,h)
-            var c=gas.get_pixel(x,y)+dust.get_pixel(x,y)*sample(faces[int(uv.z)],uv.x,uv.y)
+            var stars=sample(faces[int(uv.z)],uv.x,uv.y)
+            if base: stars+=base.get_pixel(x,y)
+            var c=gas.get_pixel(x,y)+dust.get_pixel(x,y)*stars
             var ld=c+intrinsic.get_pixel(x,y)-lighting.get_pixel(x,y)
             lit_error+=max(abs(ld.r),abs(ld.g),abs(ld.b))
             if n.dot(ray)>0:

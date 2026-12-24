@@ -32,6 +32,18 @@ try {
     await page.goto('about:blank');
     await page.addScriptTag({ content: built[0].output[0].code });
     let fixture;
+    if (name === 'blend') {
+      const { unzipSync } = await import('fflate');
+      const files = unzipSync(readFileSync('samples/cycle.zip'));
+      const text = (key) => new TextDecoder().decode(files[key]);
+      const { frames } = JSON.parse(text('environment.json')).dayCycles[0];
+      fixture = {
+        shader: text('day-cycle.glsl'),
+        maps: [17.5, 18].map((h) =>
+          Buffer.from(files[frames.find((f) => f.hour === h).path]).toString('base64'),
+        ),
+      };
+    }
     if (name === 'volume-check') {
       const read = (file) => readFileSync('samples/mixed/' + file);
       const volume = JSON.parse(read('environment.json')).volumes[0];

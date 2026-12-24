@@ -9,6 +9,8 @@ func image_file(file):
     return img
 
 func _initialize():
+    if "--large" in OS.get_cmdline_user_args():
+        folder = ProjectSettings.globalize_path("res://../../samples/large/")
     var manifest = JSON.parse_string(FileAccess.get_file_as_string(folder + "environment.json"))
     var ref = image_file(manifest.reference)
     var w = ref.get_width()
@@ -75,14 +77,28 @@ func _initialize():
     quit(0 if mean/(w*h)<.001 and worst<.05 and local_count>100 and local_error/local_count<.03 else 1)
 
 func check_volume(field):
+    var n=int(field.dimensions[0])
+    if n not in [64,128] or field.spacing!=2.0/n or field.images.size()!=n: return false
+    if "--large" in OS.get_cmdline_user_args() and (n!=128 or field.get("emission",[]).size()!=n): return false
+    var luminous=0
     var start = Time.get_ticks_msec()
     var images:Array[Image] = []
     var projected = PackedInt32Array()
-    projected.resize(64*64)
+    projected.resize(n*n)
     var max_value = 0
-    for z in 64:
+    for z in n:
         var img = image_file(field.images[z])
         img.convert(Image.FORMAT_R8)
+        if img.get_width()!=n or img.get_height()!=n: return false
+        if field.has("emission"):
+            var light=image_file(field.emission[z])
+            for y in n:
+                for x in n:
+                    var value=light.get_pixel(x,y).r
+                    if not is_finite(value) or value<0: return false
+                    if value>0:
+                        luminous+=1
+                        if img.get_pixel(x,y).r==0: return false
         img.flip_y()
         images.append(img)
         var data = img.get_data()
@@ -98,20 +114,22 @@ func check_volume(field):
             return false
     if max_value != field.peak: return false
     var volume = ImageTexture3D.new()
-    var result = volume.create(Image.FORMAT_R8,64,64,64,false,images)
+    var result = volume.create(Image.FORMAT_R8,n,n,n,false,images)
+    if field.has("emission") and not luminous: return false
+    print("Grid ",n," luminous cells ",luminous)
     print("Volume decode + validation ms ",Time.get_ticks_msec()-start," peak ",max_value," Texture3D ",result)
     var pair = Image.create(256,128,false,Image.FORMAT_RGB8)
     for eye in 2:
         for y in 128:
             for x in 128:
                 var sum = 0.0
-                for z in 32:
-                    var depth = 32-z
-                    var u = int(32 + (x-64)*depth/48.0 + (eye*2-1)*4)
-                    var v = int(32 + (64-y)*depth/48.0)
-                    if u>=0 and u<64 and v>=0 and v<64:
+                for z in range(n>>1):
+                    var depth = n*.5-z
+                    var u = int(n*.5 + (x-64)*depth/48.0 + (eye*2-1)*n/16.)
+                    var v = int(n*.5 + (64-y)*depth/48.0)
+                    if u>=0 and u<n and v>=0 and v<n:
                         sum += images[z].get_pixel(u,v).r
-                var intensity = 1.0-exp(-sum*.45)
+                var intensity = 1.0-exp(-sum*.45*64/n)
                 pair.set_pixel(x+128*eye,y,Color(intensity,intensity,intensity))
     pair.save_png(folder+"offset.png")
     return result==OK
