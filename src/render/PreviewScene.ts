@@ -570,10 +570,10 @@ export class PreviewScene {
     if(layer.type==='volumetric' && layer.sculpted) return buildCloud(this.renderer,layer,index,SKY_RADIUS,pass,final);
     switch (layer.type) {
       case 'noise': return this.buildNoiseLayer(layer, index);
-      case 'points': return this.buildPointsLayer(layer, index);
+      case 'points': return this.buildPointsLayer(layer, index, final);
       case 'billboards': return this.buildBillboardsLayer(layer, index);
       case 'volumetric': return this.buildVolumetricLayer(layer, index);
-      case 'galaxy': return this.buildGalaxyLayer(layer, index);
+      case 'galaxy': return this.buildGalaxyLayer(layer, index, final);
       case 'sun': return this.buildSunLayer(layer, index);
       case 'planet': return this.buildPlanetLayer(layer, index);
       case 'blackhole': return buildBlackHoleObject(layer, index, SKY_RADIUS, this.bhCaptureSize);
@@ -767,7 +767,7 @@ export class PreviewScene {
   }
 
   /** Hero galaxy: oriented spiral star-particle cloud + additive core glow. */
-  private buildGalaxyLayer(layer: Extract<Layer, { type: 'galaxy' }>, index: number): LayerObject {
+  private buildGalaxyLayer(layer: Extract<Layer, { type: 'galaxy' }>, index: number, final: boolean): LayerObject {
     const stars = generateGalaxyStars(layer);
 
     const { center: nUnit, u, v, w } = galaxyBasis(layer);
@@ -793,7 +793,7 @@ export class PreviewScene {
       glslVersion: THREE.GLSL3,
       vertexShader: POINTS_VERT,
       fragmentShader: POINTS_FRAG,
-      uniforms: { sizeScale: { value: this.starZoomFactor() } },
+      uniforms: { sizeScale: { value: final ? 1 : this.starZoomFactor() } },
     });
     material.userData.baseSize = 1;
     applyBlend(material, layer.sourceBlendFactor, layer.destBlendFactor);
@@ -1059,7 +1059,7 @@ export class PreviewScene {
     };
   }
 
-  private buildPointsLayer(layer: Extract<Layer, { type: 'points' }>, index: number): LayerObject {
+  private buildPointsLayer(layer: Extract<Layer, { type: 'points' }>, index: number, final: boolean): LayerObject {
     const stars = layer.maskEnabled
       ? generatePointsMasked(layer, this.bakeMask(layer))
       : generatePoints(layer);
@@ -1083,7 +1083,7 @@ export class PreviewScene {
       glslVersion: THREE.GLSL3,
       vertexShader: layer.stellar ? stellarVertex : POINTS_VERT,
       fragmentShader: layer.stellar ? stellarFragment : POINTS_FRAG,
-      uniforms: { sizeScale: { value: this.starZoomFactor() },
+      uniforms: { sizeScale: { value: final ? 1 : this.starZoomFactor() },
         halo: { value: layer.halo ?? 0 }, spikes: { value: layer.spikes ?? 0 } },
     });
     applyBlend(material, layer.sourceBlendFactor, layer.destBlendFactor);
@@ -1376,6 +1376,7 @@ export class PreviewScene {
     this.bhCaptureSize = Math.min(Math.max(512, size), 2048);
     let objs: LayerObject[] = [];
     let rt: THREE.WebGLCubeRenderTarget | undefined;
+    const resources: {dispose():void}[] = [];
     let graded: THREE.WebGLCubeRenderTarget | undefined;
     let displayPixels: Float32Array | undefined;
     let eqRt: THREE.WebGLRenderTarget | undefined;
@@ -1386,7 +1387,17 @@ export class PreviewScene {
     await new Promise((r) => setTimeout(r, 0));
 
     const bakeScene = new THREE.Scene();
-    bakeScene.background = new THREE.Color(white?0xffffff:0x000000);
+    bakeScene.background = new THREE.Color(0);
+    // Explicitly fill each face. On ANGLE/D3D11 a clear-only white background
+    // can leave five faces black when the foreground is a small textured quad.
+    if (white) {
+      const geometry = new THREE.BoxGeometry(2,2,2);
+      const material = new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.BackSide,depthWrite:false});
+      const backdrop = new THREE.Mesh(geometry,material);
+      backdrop.renderOrder = -1000;
+      bakeScene.add(backdrop);
+      resources.push(geometry,material);
+    }
     for (const o of objs) bakeScene.add(o.group);
     // distortion layers capture the layers below them in the bake scene;
     // both render at 90° FOV, so only the resolution ratio matters
@@ -1468,6 +1479,7 @@ export class PreviewScene {
       rt?.dispose();
       eqRt?.dispose();
       graded?.dispose();
+      for(const resource of resources)resource.dispose();
     }
   }
 

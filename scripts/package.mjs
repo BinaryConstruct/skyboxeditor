@@ -4,7 +4,7 @@ import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {unzipSync} from 'fflate'
 import assert from 'node:assert/strict'
 const server=await preview({preview:{host:'127.0.0.1'}})
-const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']})
+const browser=await chromium.launch({args:process.env.HARDWARE?['--use-angle=d3d11']:['--enable-unsafe-swiftshader']})
 const timer=setTimeout(()=>process.exit(2),270000)
 const path='samples/mixed/'
 mkdirSync(path,{recursive:true})
@@ -35,5 +35,6 @@ try {
  assert.deepEqual(manifest.recipe.map(p=>p.active),['data','layer','texture','layer'])
  assert(manifest.inventory.every(f=>files[f]))
  assert.deepEqual(errors,[])
- console.log(Object.keys(files),errors)
+ if(process.env.VOLUME)assert.equal(manifest.volumes[0].images.length,64)
+ console.log(Object.keys(files).length,'files',errors)
 }finally{clearTimeout(timer);await browser.close();server.httpServer.close()}

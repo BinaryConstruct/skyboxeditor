@@ -1,3 +1,4 @@
+import {getSpriteAsset} from '../assets/spriteStore';
 import {slices} from './volume';
 import {DataTexture,FloatType,HalfFloatType,RGBAFormat} from 'three';
 import {EXRExporter} from 'three/addons/exporters/EXRExporter.js';
@@ -40,8 +41,19 @@ export async function environmentPackage(scene:PreviewScene,stack:Layer[],size:n
       return name;
     };
     const included=layers.filter((_,i)=>sources[i].mode!=='omit');
+    const refs=new Set(included.flatMap(l=>l.type==='billboards'?[l.texture,...(l.textureMix??[])]:l.type==='sprite'?[l.texture]:[]));
+    const occludes:string[]=[];
+    for(const id of refs){
+      if(!id.startsWith('user:'))continue;
+      const asset=getSpriteAsset(id);
+      if(!asset||!asset.fileName||/[\\/:]/.test(asset.fileName)||/^\.{1,2}$/.test(asset.fileName))
+        throw Error('Missing or invalid sprite asset '+id);
+      add('assets/'+asset.fileName,asset.data);
+      if(asset.occludes)occludes.push(asset.fileName);
+    }
+    if(occludes.length)add('assets-meta.json',json({occludes}));
     for(const l of included){
-      const textures=l.type==='billboards'?[l.texture,...(l.textureMix??[])]:l.type==='sprite'?[l.texture]:[];
+      const textures=l.type==='billboards' ? (!l.dataFile && l.textureMix && l.textureMix.length>=2 ? l.textureMix : [l.texture]) : l.type==='sprite'?[l.texture]:[];
       for(const name of textures){
         if(!name||!await loadFlareTexture(name))throw Error('Missing texture for '+l.name);
       }
@@ -64,7 +76,7 @@ export async function environmentPackage(scene:PreviewScene,stack:Layer[],size:n
         if(l.type==='volumetric'&&l.sculpted&&sources[i].mode!=='omit'){
           if(sources[i].mode==='bake'||i<=cutoff)throw Error('Select layer for '+l.name+' to separate volume data from the background.');
           progress('Density slices · '+l.name);
-          fields.push(await slices(l,i,signal,add));
+          fields.push(await slices(l,included.indexOf(l),signal,add));
         }
       }
     }
@@ -96,10 +108,10 @@ export async function environmentPackage(scene:PreviewScene,stack:Layer[],size:n
         if(i>0 || cloud || mode!=='bake'){
           if(cloud){
             part.transmission=add(name+'-through.exr',await exr((await bake(group,'transmission')).pixels,size));
-          }else if(!group.every(x=>x.sourceBlendFactor==='one'&&x.destBlendFactor==='one'&&x.type!=='volumetric')){
+          }else if(!group.every(x=>x.sourceBlendFactor==='one'&&x.destBlendFactor==='one'&&x.type!=='volumetric'&&x.type!=='galaxy')){
             // For affine blending F(B)=E+T*B, T=F(white)-F(black).
             const white=(await bake(group,'both',true)).pixels;
-            for(let p=0;p<white.length;p++)white[p]=p%4===3?1:Math.max(0,white[p]-pixels[p]);
+            for(let p=0;p<white.length;p++)white[p]=p%4===3?1:white[p]-pixels[p];
             part.transmission=add(name+'-through.exr',await exr(white,size));
           }
         }
@@ -112,8 +124,8 @@ export async function environmentPackage(scene:PreviewScene,stack:Layer[],size:n
       }
       recipe.push(part);
     }
-    add('project.json',strToU8(toJsonString(layers)));
-    const sourceInfo=sources.map((source,i)=>({...source,layer:i,name:layers[i].name,seed:layers[i].seed,
+    add('project.json',strToU8(toJsonString(included)));
+    const sourceInfo=sources.map((source,i)=>({...source,layer:included.indexOf(layers[i]),name:layers[i].name,seed:layers[i].seed,
       originalSeed:stack[i].seed,lighting:layers[i].lighting!==false&&source.mode!=='omit'}));
     add('import.txt',strToU8('Start at black. For each recipe entry in order choose ONE representation. For aligned images use light + through * background in linear RGB (through defaults to 1). Catalog and local texture entries may include aligned alternatives. Apply display effects once. Use lighting.exr for reflections only.'));
     add('environment.json',json({version:1,generator:'skyboxeditor/e10.1',variation:k,project:'project.json',

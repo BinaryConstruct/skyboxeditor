@@ -457,7 +457,7 @@ export interface ProjectJson {
 }
 
 export function toJsonString(layers: Layer[]): string {
-  const extended = layers.some(l => Object.keys(extraFields(l.type)).some(k => k in l));
+  const extended = layers.some(l => Object.keys(extraFields(l.type)).some(k => Reflect.get(l,k) !== undefined));
   const project: ProjectJson = { version: extended ? 3 : 2, layers };
   return JSON.stringify(project, null, 2);
 }

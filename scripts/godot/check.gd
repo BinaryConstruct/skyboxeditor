@@ -72,7 +72,7 @@ func _initialize():
         if not check_volume(field):
             quit(1)
             return
-    quit(0 if mean/(w*h)<.001 and local_count>100 and local_error/local_count<.03 else 1)
+    quit(0 if mean/(w*h)<.001 and worst<.05 and local_count>100 and local_error/local_count<.03 else 1)
 
 func check_volume(field):
     var start = Time.get_ticks_msec()

@@ -292,10 +292,14 @@ export default function App() {
     setSaving(true);
     try {
       let preview: Uint8Array | null = null;
-      const bake = await scene.bakeExport(layers.filter((l) => l.visible !== false), 128, true, false, false, true);
-      if (bake.equirect) {
-        const blob = await floatToPngBlob(bake.displayPixels ?? bake.equirect.data, bake.equirect.width, bake.equirect.height);
-        preview = new Uint8Array(await blob.arrayBuffer());
+      try {
+        const bake = await scene.bakeExport(layers.filter((l) => l.visible !== false), 128, true, false, false, true);
+        if (bake.equirect) {
+          const blob = await floatToPngBlob(bake.displayPixels ?? bake.equirect.data, bake.equirect.width, bake.equirect.height);
+          preview = new Uint8Array(await blob.arrayBuffer());
+        }
+      } catch(error) {
+        console.warn('Saving project without an optional preview.',error);
       }
       downloadBlob(
         `${presetName}.zip`,

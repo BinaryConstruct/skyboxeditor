@@ -25,13 +25,18 @@ try {
      const {faces}=await sky.bakeExport([star],size,false)
      energy.push(faces.reduce((sum,f)=>f.reduce((n,x,i)=>i%4?n:n+x,sum),0))
    }
-   return {samples,energy}
+   const before=await sky.bakeExport([star],64,true,false,false)
+   sky.setFov(20)
+   const after=await sky.bakeExport([star],64,true,false,false)
+   const stable=before.equirect.data.every((x,i)=>x===after.equirect.data[i])
+   return {samples,energy,stable}
  })
  for(const {level,bytes,display,unchanged} of result.samples){
    const value=new EXRLoader().setDataType(FloatType).parse(new Uint8Array(bytes).buffer).data[0]
    console.log({level,value,display,unchanged})
    assert(unchanged && Math.abs(value-level)<.001 && display>=0 && display<=1)
  }
- console.log(result.energy)
+ console.log(result.energy,result.stable)
+ assert(result.stable,'Camera zoom changed the exported star field')
  assert(result.energy[0]>0&&Math.abs(result.energy[0]/result.energy[1]-1)<.01)
 } finally {clearTimeout(timer);await browser.close();server.httpServer.close()}
