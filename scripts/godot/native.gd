@@ -51,7 +51,33 @@ func raster(catalog,size):
                 face.set_pixel(u,v,face.get_pixel(u,v)+flux*weight)
     return faces
 
+func parse_catalog(text):
+    var parser = JSON.new()
+    if parser.parse(text)!=OK:
+        return null
+    var data = parser.data
+    if not data is Dictionary or not data.has("count") or typeof(data.count)!=TYPE_FLOAT:
+        return null
+    if data.count<=0 or floor(data.count)!=data.count:
+        return null
+    for key in ["positions","colors","sizes"]:
+        var stride = {"positions":3,"colors":4,"sizes":1}[key]
+        if not data.get(key) is Array or data[key].size()!=stride*data.count:
+            return null
+        for value in data[key]:
+            if typeof(value)!=TYPE_FLOAT or not is_finite(value):
+                return null
+    return data
+
+func read_catalog(file):
+    if not FileAccess.file_exists(folder+file):
+        return null
+    return parse_catalog(FileAccess.get_file_as_string(folder+file))
+
 func _initialize():
+    if read_catalog("missing-catalog.json")!=null or parse_catalog("{")!=null or parse_catalog('{"count":1,"positions":[0,1],"colors":[1,1,1,1],"sizes":[1]}')!=null:
+        quit(1)
+        return
     var probe=raster({"count":2,"positions":[1,1,0,1,1,1],"colors":[1,0,0,1,0,1,0,1],"sizes":[1,1]},8)
     var energy=Color.BLACK
     for y in 8:
@@ -63,7 +89,11 @@ func _initialize():
         return
     var manifest = JSON.parse_string(FileAccess.get_file_as_string(folder+"environment.json"))
     var recipe=manifest.recipe
-    var catalog=JSON.parse_string(FileAccess.get_file_as_string(folder+recipe[0].catalog))
+    var catalog=read_catalog(recipe[0].catalog)
+    if catalog==null:
+        push_error("Missing or malformed star catalog")
+        quit(1)
+        return
     var w=int(manifest.width)
     var h=int(manifest.height)
     var faces=raster(catalog,h)
