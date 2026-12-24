@@ -1,0 +1,71 @@
+extends SceneTree
+
+# Independent reader for the Cinematic Expanse fixture from scripts/package.mjs.
+var folder = ProjectSettings.globalize_path("res://../../samples/mixed/")
+
+func image_file(file):
+    var img = Image.load_from_file(folder + file)
+    assert(img != null and not img.is_empty())
+    return img
+
+func _initialize():
+    var manifest = JSON.parse_string(FileAccess.get_file_as_string(folder + "environment.json"))
+    var ref = image_file(manifest.reference)
+    var w = ref.get_width()
+    var h = ref.get_height()
+    var canvas = Image.create(w,h,false,Image.FORMAT_RGBAF)
+    var recipe = manifest.recipe
+    var catalog = JSON.parse_string(FileAccess.get_file_as_string(folder + recipe[0].catalog))
+    assert(catalog.positions.size() == catalog.count*3 and catalog.colors.size() == catalog.count*4)
+    var lighting = image_file(manifest.lighting)
+    var sky = PanoramaSkyMaterial.new()
+    sky.panorama = ImageTexture.create_from_image(lighting)
+    var env = Environment.new()
+    env.sky = Sky.new()
+    env.sky.sky_material = sky
+    env.background_mode = Environment.BG_SKY
+    print("Godot ", Engine.get_version_info().string, " lighting ",lighting.get_size(), " stars ",catalog.count)
+    var worst = 0.0
+    var mean = 0.0
+    var local_error = 0.0
+    var local_count = 0
+    for part in recipe:
+        var light = image_file(part.emission)
+        var through = image_file(part.transmission) if part.has("transmission") else null
+        for y in h:
+            for x in w:
+                var t = through.get_pixel(x,y) if through else Color.WHITE
+                canvas.set_pixel(x,y,light.get_pixel(x,y)+t*canvas.get_pixel(x,y))
+        if part.active=="texture":
+            var meta = part.texture
+            var tex = image_file(meta.path)
+            var m = meta.transform
+            var right = Vector3(m[0],m[1],m[2])
+            var up = Vector3(m[4],m[5],m[6])
+            var pos = Vector3(m[12],m[13],m[14])
+            var n = pos.normalized()
+            for y in h:
+                var lat = (.5-(y+.5)/h)*PI
+                for x in w:
+                    var lon = ((x+.5)/w-.5)*TAU
+                    var ray = Vector3(sin(lon)*cos(lat),sin(lat),-cos(lon)*cos(lat))
+                    if n.dot(ray)<=0: continue
+                    var hit = ray * pos.length()/n.dot(ray)-pos
+                    var u = .5+hit.dot(right)/meta.quad[0]
+                    var v = .5-hit.dot(up)/meta.quad[1]
+                    if u<0 or u>=1 or v<0 or v>=1: continue
+                    var pixel = tex.get_pixel(int(u*meta.width),int(v*meta.height))
+                    local_error += abs(pixel.a-(1-through.get_pixel(x,y).r))
+                    local_count += 1
+    for y in h:
+        for x in w:
+            var c = canvas.get_pixel(x,y)
+            var d = c-ref.get_pixel(x,y)
+            var err = max(abs(d.r),abs(d.g),abs(d.b))
+            worst = max(worst,err)
+            mean += err
+            canvas.set_pixel(x,y,Color(c.r,c.g,c.b,1).linear_to_srgb())
+    canvas.convert(Image.FORMAT_RGBA8)
+    canvas.save_png(folder+"rebuilt.png")
+    print("Aligned mean ",mean/(w*h)," peak ",worst," local coverage MAE ",local_error/max(1,local_count))
+    quit(0 if mean/(w*h)<.001 and local_count>100 and local_error/local_count<.03 else 1)

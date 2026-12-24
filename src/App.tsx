@@ -1,3 +1,5 @@
+import {environmentPackage} from './export/environment';
+import {choices,delivery,estimateMiB} from './export/plan';
 import {uniqueId} from './core/composition';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import './App.css';
@@ -60,6 +62,8 @@ export default function App() {
   const [selected, setSelected] = useState(0);
   const [grid, setGrid] = useState(false);
   const [spriteVersion, setSpriteVersion] = useState(0);
+  const [packageMode,setPackageMode]=useState(false);
+  const cancel=useRef<AbortController|null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportSize, setExportSize] = useState(1024);
   const [exportFaces, setExportFaces] = useState(true);
@@ -469,6 +473,14 @@ export default function App() {
     setExporting(true);
     try {
       const visibleLayers = layers.filter((l) => l.visible !== false);
+      if(packageMode){
+        const controller=new AbortController();
+        cancel.current=controller;
+        const blob=await environmentPackage(scene,layers,exportSize,exportBatch,controller.signal,setBatchProgress);
+        downloadBlob(presetName+'-environment.zip',blob);
+        setExportOpen(false);
+        return;
+      }
       if (exportBatch > 1) {
         await runBatchExport(visibleLayers, exportBatch);
         setExportOpen(false);
@@ -512,8 +524,9 @@ export default function App() {
       }
       setExportOpen(false);
     } catch (err) {
-      alert(`Export failed: ${err instanceof Error ? err.message : err}`);
+      if(!cancel.current?.signal.aborted) alert(`Export failed: ${err instanceof Error ? err.message : err}`);
     } finally {
+      cancel.current=null;
       setExporting(false);
       setBatchProgress('');
     }
@@ -678,6 +691,19 @@ export default function App() {
                 ))}
               </select>
             </div>
+            <label><input type="checkbox" disabled={exporting} checked={packageMode} onChange={e=>setPackageMode(e.target.checked)} /> Environment package</label>
+            {packageMode ? <>
+              <small>Linear EXR layers, lighting, reference, display PNG and import recipe. Both uses the texture and includes a sky layer as an alternative.</small>
+              {layers.some(l=>l.visible!==false&&l.delivery!=='omit'&&(l.type==='blackhole'||l.destBlendFactor.includes('dest_colour'))) &&
+                <small>Layers through the last lens or background-dependent blend bake together. Omitted layers stay out.</small>}
+              {layers.map((l,i)=>l.visible!==false&&<label className="field-row" key={i}>
+                {l.name}
+                <select disabled={exporting} value={delivery(l)} onChange={e=>updateLayer(i,{...l,delivery:e.target.value})}>
+                  {choices(l).map(value=><option key={value} value={value}>{value}</option>)}
+                </select>
+              </label>)}
+              <small>Estimated {estimateMiB(layers,exportSize,exportBatch)} MiB · 480 MiB budget</small>
+            </> : <>
             <div className="field-row">
               <label>Cube faces (.zip)</label>
               <input type="checkbox" checked={exportFaces} onChange={(e) => setExportFaces(e.target.checked)} />
@@ -707,6 +733,7 @@ export default function App() {
               />
             </div>
             <div className="fmt-engines">star data for Unreal Niagara · Godot GPUParticles/MultiMesh · Unity VFX Graph</div>
+            </>}
             <div className="field-row">
               <label title="Bake N deterministic seed variations of this preset into one zip (v01/, v02/, … + manifest.json)">Variations</label>
               <input
@@ -725,15 +752,17 @@ export default function App() {
             <button
               type="button"
               className="export-go"
-              disabled={exporting || (!exportFaces && !exportEquirect && !exportHdr && !exportExr)}
+              disabled={exporting || (!packageMode && !exportFaces && !exportEquirect && !exportHdr && !exportExr)}
               onClick={() => void runExport()}
             >
               {exporting
                 ? batchProgress ? `Baking ${batchProgress}…` : 'Baking…'
+                : packageMode ? 'Bake environment package'
                 : exportBatch > 1 ? `Bake ${exportBatch} variations`
                 : exportPerLayer ? 'Bake layers & data'
                 : 'Bake & download'}
             </button>
+            {packageMode&&exporting&&<button onClick={()=>cancel.current?.abort()}>Cancel after current pass</button>}
             <p className="hint" style={{ margin: 0 }}>
               Bakes visible layers at full resolution. The grid is never
               included. Legacy .xml files can be opened but the native save is

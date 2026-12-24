@@ -340,6 +340,8 @@
 }
 
 .export-panel {
+  max-height: 60vh;
+  overflow-y: auto;
   background: #171a22;
   border: 1px solid #3a4460;
   border-radius: 6px;
