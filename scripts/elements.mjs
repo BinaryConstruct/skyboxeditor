@@ -42,15 +42,45 @@ try {
       sprite,
       mix,
       mask,
-      as('sprite', {texture:'proc:dust-blob',sourceBlendFactor:'zero',destBlendFactor:'one_minus_src_alpha',delivery:'both'}),
+      as('sprite', {
+        texture: 'proc:dust-blob',
+        sourceBlendFactor: 'zero',
+        destBlendFactor: 'one_minus_src_alpha',
+        delivery: 'both',
+      }),
       { ...sprite, texture: 'user:unused', delivery: 'omit' },
     ]);
     const opened = openProjectBundle(all);
     const a = await run([mix], 2),
       b = await run([mix], 2);
-    const lens=await run([mix,as('blackhole',{apparentSize:.1})]);
-    let missing=false;
-    try{await run([{...sprite,texture:'user:missing.png'}]);}catch(e){missing=e.message.includes('Missing');}
+    const lens = await run([mix, as('blackhole', { apparentSize: 0.1 })]);
+    let missing = false;
+    try {
+      await run([{ ...sprite, texture: 'user:missing.png' }]);
+    } catch (e) {
+      missing = e.message.includes('Missing');
+    }
+    const quad = (color) => {
+      const ctx = img.getContext('2d');
+      ctx.clearRect(0, 0, 32, 32);
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.5;
+      ctx.fillRect(3, 3, 26, 26);
+      const texture = addSpriteAsset(
+        color + '.png',
+        Uint8Array.from(atob(img.toDataURL().split(',')[1]), (c) => c.charCodeAt(0)),
+        'image/png',
+        true,
+      ).id;
+      return as('sprite', {
+        texture,
+        delivery: 'both',
+        apparentSize: 0.45,
+        sourceBlendFactor: 'src_alpha',
+        destBlendFactor: 'one_minus_src_alpha',
+      });
+    };
+    const overlap = await run([quad('red'), quad('blue')]);
     signal.abort();
     let cancelled = false;
     try {
@@ -59,7 +89,10 @@ try {
       cancelled = e.name === 'AbortError';
     }
     return {
-      bytes: Array.from(all), lens:Array.from(lens), missing,
+      overlap: Array.from(overlap),
+      bytes: Array.from(all),
+      lens: Array.from(lens),
+      missing,
       assets: opened.assets.map((a) => [a.fileName, a.occludes]),
       count: opened.layers.length,
       same: a.length === b.length && a.every((v, i) => v === b[i]),
@@ -67,16 +100,46 @@ try {
     };
   });
   const files = unzipSync(Uint8Array.from(result.bytes));
+  const pair = unzipSync(Uint8Array.from(result.overlap));
+  const channel = (name) =>
+    new EXRLoader().setDataType(FloatType).parse(pair[name + '.exr'].slice().buffer).data;
+  const ref = channel('reference'),
+    red = channel('part-001-light'),
+    blue = channel('part-002-light'),
+    through = channel('part-002-through');
+  let peak = 0,
+    covered = 0,
+    interior = 0,
+    mean = 0;
+  for (let i = 0; i < ref.length; i += 4) {
+    if (Math.abs(ref[i] - 0.25) < 0.01 && Math.abs(ref[i + 2] - 0.5) < 0.01) covered++;
+    for (let c = i; c < i + 3; c++) {
+      const error = Math.abs(ref[c] - red[c] * through[c] - blue[c]);
+      peak = Math.max(peak, error);
+      mean += error;
+      if (blue[i + 2] > 0.495 || blue[i + 2] < 0.005) interior = Math.max(interior, error);
+    }
+  }
+  mean /= ref.length * 0.75;
+  console.log({ peak, covered, interior, mean });
+  // Filtering two coincident alpha ramps after blending differs from blending
+  // filtered ramps by the variance of alpha, bounded by range^2 / 4.
+  assert(covered > 20 && interior < 0.003 && peak < 0.064 && mean < 0.0001);
   assert(result.same && result.cancelled && result.missing);
-  const lens = JSON.parse(new TextDecoder().decode(unzipSync(Uint8Array.from(result.lens))['environment.json']));
-  assert.deepEqual(lens.recipe.map(p=>p.active),['bake']);
+  const lens = JSON.parse(
+    new TextDecoder().decode(unzipSync(Uint8Array.from(result.lens))['environment.json']),
+  );
+  assert.deepEqual(
+    lens.recipe.map((p) => p.active),
+    ['bake'],
+  );
   assert.deepEqual(result.assets, [['test.png', true]]);
   assert.equal(result.count, 5);
   const decode = (name) => new EXRLoader().setDataType(FloatType).parse(files[name].slice().buffer).data;
   assert(decode('part-001-through.exr').some((v) => v < 0.98));
   assert(decode('part-004-through.exr')[0] < -0.99);
-  assert(decode('part-005-through.exr').some(v=>v<.5));
-  writeFileSync('samples/dust.png',files['part-005.png']);
+  assert(decode('part-005-through.exr').some((v) => v < 0.5));
+  writeFileSync('samples/dust.png', files['part-005.png']);
   const light = Array.from(decode('part-001-local.exr'));
   const png = await p.evaluate((data) => {
     const c = document.createElement('canvas');

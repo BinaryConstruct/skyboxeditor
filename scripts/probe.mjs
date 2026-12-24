@@ -45,23 +45,53 @@ try {
       sourceBlendFactor: 'one',
       destBlendFactor: 'one',
     };
-    const energy = [];
+    const energy = [],
+      measurements = [];
+    const measure = async (size, roll) => {
+      const start = performance.now();
+      const { faces } = await sky.bakeExport([{ ...star, roll }], size, false);
+      // Sum 4x4 subpixels to conserve flux when resolving the 512 bake to 128.
+      const bins = new Float32Array(6 * 128 * 128);
+      const scale = size / 128;
+      faces.forEach((face, f) => {
+        for (let i = 0; i < size * size; i++)
+          bins[f * 128 * 128 + Math.floor(i / size / scale) * 128 + Math.floor((i % size) / scale)] +=
+            face[i * 4];
+      });
+      const ms = performance.now() - start;
+      let total = 0,
+        x = 0,
+        y = 0;
+      bins.forEach((v, i) => {
+        total += v;
+        x += v * (i % 128);
+        y += v * (Math.floor(i / 128) % 128);
+      });
+      return { total, x: x / total, y: y / total, ms };
+    };
     for (const size of [128, 512]) {
-      const { faces } = await sky.bakeExport([star], size, false);
-      energy.push(faces.reduce((sum, f) => f.reduce((n, x, i) => (i % 4 ? n : n + x), sum), 0));
+      const sample = await measure(size, 0);
+      measurements.push(sample);
+      energy.push(sample.total);
     }
+    for (let step = 1; step <= 8; step++) measurements.push(await measure(128, 0.25 * step));
     const before = await sky.bakeExport([star], 64, true, false, false);
     sky.setFov(20);
     const after = await sky.bakeExport([star], 64, true, false, false);
     const stable = before.equirect.data.every((x, i) => x === after.equirect.data[i]);
-    return { samples, energy, stable };
+    return { samples, energy, stable, measurements };
   });
   for (const { level, bytes, display, unchanged } of result.samples) {
     const value = new EXRLoader().setDataType(FloatType).parse(new Uint8Array(bytes).buffer).data[0];
     console.log({ level, value, display, unchanged });
     assert(unchanged && Math.abs(value - level) < 0.001 && display >= 0 && display <= 1);
   }
-  console.log(result.energy, result.stable);
+  const [base, high] = result.measurements;
+  const last = result.measurements.at(-1);
+  const drift = Math.max(...result.measurements.map((m) => Math.abs(m.total / base.total - 1)));
+  console.log({ base, high, last, drift });
+  assert(Math.hypot(base.x - high.x, base.y - high.y) < 1);
+  assert(Math.hypot(base.x - last.x, base.y - last.y) > 0.1 && drift < 0.01);
   assert(result.stable, 'Camera zoom changed the exported star field');
   assert(result.energy[0] > 0 && Math.abs(result.energy[0] / result.energy[1] - 1) < 0.01);
 } finally {
