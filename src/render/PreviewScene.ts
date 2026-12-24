@@ -655,7 +655,7 @@ export class PreviewScene {
       aspect: layer.aspect,
       rotationDeg: layer.rotationDeg,
     });
-    const mesh = obj.placeable!.mesh;
+    const mesh = obj.group.children[0] as THREE.Mesh;
     mesh.visible = false;
     const ready = layer.texture
       ? loadFlareTexture(layer.texture).then((loaded) => {
@@ -1318,6 +1318,25 @@ export class PreviewScene {
     }
   }
 
+  async localTexture(layer:Layer) {
+    if(layer.type!=='sprite'&&layer.type!=='sun'&&layer.type!=='planet')throw Error('No local source');
+    const obj=this.buildLayer(layer,0);
+    try {
+      await obj.ready;
+      const mesh=obj.group.children[0] as THREE.Mesh<THREE.PlaneGeometry,THREE.MeshBasicMaterial>;
+      const image=mesh.material.map?.image;
+      if(!mesh.visible || !(image instanceof HTMLCanvasElement || image instanceof HTMLImageElement))
+        throw Error('Local texture unavailable for '+layer.name);
+      const canvas=document.createElement('canvas');
+      canvas.width=image.width;canvas.height=image.height;
+      canvas.getContext('2d')!.drawImage(image,0,0);
+      const png=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('PNG encoding failed'))));
+      mesh.updateMatrix();
+      return {png,width:canvas.width,height:canvas.height,transform:mesh.matrix.toArray(),
+        quad:[mesh.geometry.parameters.width,mesh.geometry.parameters.height],radius:SKY_RADIUS};
+    } finally {obj.dispose();}
+  }
+
   async bakeExport(
     layers: Layer[],
     size: number,
@@ -1326,12 +1345,15 @@ export class PreviewScene {
     wantFaces = true,
     finish = false,
     pass:'both'|'transmission'|'emission'='both',
+    white=false,
   ): Promise<{
     faces: Float32Array[];
     displayPixels?: Float32Array;
     equirect?: { width: number; height: number; data: Float32Array };
     exr?: Uint8Array;
   }> {
+    if(!this.renderer.extensions.has('EXT_color_buffer_float') && !this.renderer.extensions.has('EXT_color_buffer_half_float'))
+      throw Error('This device cannot render half-float environment textures.');
     // ensure flare textures are resolved so billboard meshes are visible
     await Promise.all(
       layers
@@ -1364,7 +1386,7 @@ export class PreviewScene {
     await new Promise((r) => setTimeout(r, 0));
 
     const bakeScene = new THREE.Scene();
-    bakeScene.background = new THREE.Color(0x000000);
+    bakeScene.background = new THREE.Color(white?0xffffff:0x000000);
     for (const o of objs) bakeScene.add(o.group);
     // distortion layers capture the layers below them in the bake scene;
     // both render at 90° FOV, so only the resolution ratio matters
