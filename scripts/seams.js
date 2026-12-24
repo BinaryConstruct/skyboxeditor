@@ -32,6 +32,13 @@ function zoomHalo(r, view) {
         radius,
         Math.max(Math.abs((i % n) + 0.5 - n / 2), Math.abs(Math.floor(i / n) + 0.5 - n / 2)),
       );
+  // A star two pixels beyond the viewport must still cast light on the border.
+  g.attributes.position.setX(0, Math.tan(Math.PI / 36) * (1 + 4 / n));
+  g.attributes.position.needsUpdate = true;
+  view.draw(r, scene, camera, { bloom: 1 });
+  gl.readPixels(n - 1, 0, 1, n, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+  const border = pixels.slice(0, 4 * n).some((v, i) => i % 4 === 0 && v > 10);
+  if (!border) throw Error('Clipped off-screen halo');
   g.dispose();
   m.dispose();
   return radius;

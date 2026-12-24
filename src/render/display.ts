@@ -14,6 +14,7 @@ function material(cube: boolean) {
       toWorld: { value: new T.Matrix4() },
       toClip: { value: new T.Matrix4() },
       zoomed: { value: false },
+      crop: { value: new T.Vector2(1, 1) },
       toneMappingExposure: { value: 1 },
     },
     side: T.DoubleSide,
@@ -28,7 +29,8 @@ function material(cube: boolean) {
       varying vec2 coord;
       varying vec3 ray;
       uniform mat4 toWorld;
-      void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);ray=(toWorld*gl_Position).xyz;}
+      uniform vec2 crop;
+      void main(){coord=.5+(uv-.5)*crop;gl_Position=vec4(position.xy,0.,1.);ray=(toWorld*gl_Position).xyz;}
     `,
     fragmentShader: `
       #include <tonemapping_pars_fragment>
@@ -92,23 +94,42 @@ export class Display {
   }
   draw(r: T.WebGLRenderer, scene: T.Scene, camera: T.Camera, settings: Layer) {
     const { width, height } = r.domElement;
-    this.target.setSize(width, height);
+    const resolution = Math.max(16, Math.round(height * Math.abs(camera.projectionMatrix.elements[5])));
+    const bloom = (settings.bloom ?? 0) > 0;
+    // Preserve pixel scale and render past the visible border so off-screen
+    // sources still illuminate the outermost filter taps at high magnification.
+    const pad =
+      bloom && resolution > 1024
+        ? Math.min(64, Math.ceil(14 + 6 * ((width ** 2 + height ** 2) / resolution ** 2)))
+        : 0;
+    this.target.setSize(width + 2 * pad, height + 2 * pad);
+    const crop = this.screen.material.uniforms.crop.value.set(
+      width / this.target.width,
+      height / this.target.height,
+    );
+    let capture = camera;
+    if (pad) {
+      camera.updateMatrixWorld();
+      capture = camera.clone();
+      camera.matrixWorld.decompose(capture.position, capture.quaternion, capture.scale);
+      capture.projectionMatrix.premultiply(new T.Matrix4().makeScale(crop.x, crop.y, 1));
+      capture.projectionMatrixInverse.copy(capture.projectionMatrix).invert();
+    }
     r.setRenderTarget(this.target);
     try {
-      r.render(scene, camera);
+      r.render(scene, capture);
     } finally {
       r.setRenderTarget(null);
     }
     const m = this.screen.material;
     m.uniforms.source.value = this.target.texture;
-    const resolution = Math.max(16, Math.round(height * Math.abs(camera.projectionMatrix.elements[5])));
-    const bloom = (settings.bloom ?? 0) > 0;
-    // Beyond the cube budget, sample the full-resolution viewport to keep
-    // pixel-sized point sources from expanding with camera magnification.
     m.uniforms.zoomed.value = resolution > 1024;
     if (bloom) {
       m.uniforms.toWorld.value.extractRotation(camera.matrixWorld).multiply(camera.projectionMatrixInverse);
-      m.uniforms.toClip.value.copy(m.uniforms.toWorld.value).invert();
+      m.uniforms.toClip.value
+        .copy(m.uniforms.toWorld.value)
+        .invert()
+        .premultiply(new T.Matrix4().makeScale(crop.x, crop.y, 1));
     }
     if (bloom && resolution <= 1024) {
       // The direct image stays at screen resolution. Reuse the surrounding
