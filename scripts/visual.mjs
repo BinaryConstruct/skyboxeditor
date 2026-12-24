@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process'
 const dir = 'samples/' + (process.env.RUN || 'baseline')
 mkdirSync(dir, {recursive:true})
 const server = await preview({preview:{host:'127.0.0.1',port:4392}})
-const browser = await chromium.launch({args:['--enable-unsafe-swiftshader']})
+const browser = await chromium.launch({args:process.env.HARDWARE?['--use-angle=d3d11']:['--enable-unsafe-swiftshader']})
 const names = process.argv.slice(2)
 if (!names.length) names.push('purple-nebula-complex','dusty-galactic-band','binary-haven','gargantua')
 try {
@@ -36,7 +36,6 @@ try {
   await page.locator('.viewport canvas').screenshot({path:dir+'/'+name+'.png',timeout:20000})
   if(process.env.VARIANTS){
     for(const k of [1,2]){
-      await page.getByText('Seed variations',{exact:true}).click({force:true}).catch(()=>{})
       const roll=page.getByRole('button',{name:'Reroll all',exact:true})
       if(!await roll.isVisible())await page.getByText('Seed variations',{exact:true}).click()
       await roll.click()

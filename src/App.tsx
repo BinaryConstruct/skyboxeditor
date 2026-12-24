@@ -62,6 +62,7 @@ export default function App() {
   const [selected, setSelected] = useState(0);
   const [grid, setGrid] = useState(false);
   const [spriteVersion, setSpriteVersion] = useState(0);
+  const [volumes,setVolumes]=useState(false);
   const [packageMode,setPackageMode]=useState(false);
   const cancel=useRef<AbortController|null>(null);
   const [exportOpen, setExportOpen] = useState(false);
@@ -476,7 +477,7 @@ export default function App() {
       if(packageMode){
         const controller=new AbortController();
         cancel.current=controller;
-        const blob=await environmentPackage(scene,layers,exportSize,exportBatch,controller.signal,setBatchProgress);
+        const blob=await environmentPackage(scene,layers,exportSize,exportBatch,controller.signal,setBatchProgress,volumes);
         downloadBlob(presetName+'-environment.zip',blob);
         setExportOpen(false);
         return;
@@ -702,6 +703,8 @@ export default function App() {
                   {choices(l).map(value=><option key={value} value={value}>{value}</option>)}
                 </select>
               </label>)}
+              {layers.some(l=>l.type==='volumetric'&&l.sculpted&&l.visible!==false)&&
+                <label><input type="checkbox" disabled={exporting} checked={volumes} onChange={e=>setVolumes(e.target.checked)} /> Density slices · 64³ (experimental)</label>}
               <small>Estimated {estimateMiB(layers,exportSize,exportBatch)} MiB · 480 MiB budget</small>
             </> : <>
             <div className="field-row">

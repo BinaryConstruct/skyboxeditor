@@ -68,4 +68,50 @@ func _initialize():
     canvas.convert(Image.FORMAT_RGBA8)
     canvas.save_png(folder+"rebuilt.png")
     print("Aligned mean ",mean/(w*h)," peak ",worst," local coverage MAE ",local_error/max(1,local_count))
+    for field in manifest.get("volumes",[]):
+        if not check_volume(field):
+            quit(1)
+            return
     quit(0 if mean/(w*h)<.001 and local_count>100 and local_error/local_count<.03 else 1)
+
+func check_volume(field):
+    var start = Time.get_ticks_msec()
+    var images:Array[Image] = []
+    var projected = PackedInt32Array()
+    projected.resize(64*64)
+    var max_value = 0
+    for z in 64:
+        var img = image_file(field.images[z])
+        img.convert(Image.FORMAT_R8)
+        img.flip_y()
+        images.append(img)
+        var data = img.get_data()
+        var total = 0
+        for i in data.size():
+            projected[i] += data[i]
+            total += data[i]
+            max_value = max(max_value, data[i])
+        if total != field.totals[z]:
+            return false
+    for i in projected.size():
+        if projected[i] != field.projection[i]:
+            return false
+    if max_value != field.peak: return false
+    var volume = ImageTexture3D.new()
+    var result = volume.create(Image.FORMAT_R8,64,64,64,false,images)
+    print("Volume decode + validation ms ",Time.get_ticks_msec()-start," peak ",max_value," Texture3D ",result)
+    var pair = Image.create(256,128,false,Image.FORMAT_RGB8)
+    for eye in 2:
+        for y in 128:
+            for x in 128:
+                var sum = 0.0
+                for z in 32:
+                    var depth = 32-z
+                    var u = int(32 + (x-64)*depth/48.0 + (eye*2-1)*4)
+                    var v = int(32 + (64-y)*depth/48.0)
+                    if u>=0 and u<64 and v>=0 and v<64:
+                        sum += images[z].get_pixel(u,v).r
+                var intensity = 1.0-exp(-sum*.45)
+                pair.set_pixel(x+128*eye,y,Color(intensity,intensity,intensity))
+    pair.save_png(folder+"offset.png")
+    return result==OK

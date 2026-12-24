@@ -1,3 +1,4 @@
+import {slices} from './volume';
 import {DataTexture,FloatType,HalfFloatType,RGBAFormat} from 'three';
 import {EXRExporter} from 'three/addons/exporters/EXRExporter.js';
 import {strToU8,zipSync} from 'fflate';
@@ -20,7 +21,7 @@ async function exr(data:Float32Array,size:number){
 }
 
 export async function environmentPackage(scene:PreviewScene,stack:Layer[],size:number,count:number,
-  signal:AbortSignal,progress:(s:string)=>void){
+  signal:AbortSignal,progress:(s:string)=>void,volumes=false){
   if(estimateMiB(stack,size,count)>480)throw Error('Package estimate exceeds 480 MiB. Reduce size, layers or variations.');
   const archive:Record<string,Uint8Array>={};
   let total=0;
@@ -57,6 +58,16 @@ export async function environmentPackage(scene:PreviewScene,stack:Layer[],size:n
     add('preview.png',await bytes(await floatToPngBlob(ref.display??ref.pixels,2*size,size)));
     const lighting=included.filter(l=>l.lighting!==false).map(unlit);
     add('lighting.exr',await exr((await bake(lighting)).pixels,size));
+    const fields=[];
+    if(volumes){
+      for(const [i,l] of layers.entries()){
+        if(l.type==='volumetric'&&l.sculpted&&sources[i].mode!=='omit'){
+          if(sources[i].mode==='bake'||i<=cutoff)throw Error('Select layer for '+l.name+' to separate volume data from the background.');
+          progress('Density slices · '+l.name);
+          fields.push(await slices(l,i,signal,add));
+        }
+      }
+    }
     const recipe=[];
     for(const [i,segment] of segments.entries()){
       const group=segment.indices.map(j=>layers[j]);
@@ -108,7 +119,7 @@ export async function environmentPackage(scene:PreviewScene,stack:Layer[],size:n
     add('environment.json',json({version:1,generator:'skyboxeditor/e10.1',variation:k,project:'project.json',
       projection:'equirectangular',width:2*size,height:size,rows:'top down',axes:'right-handed +Y up, center -Z, east +X',
       color:'linear sRGB EXR, ignore alpha',transform:'column-major, quad dimensions in local units',
-      reference:'reference.exr',preview:'preview.png',lighting:'lighting.exr',sources:sourceInfo,cutoff,recipe,inventory}));
+      reference:'reference.exr',preview:'preview.png',lighting:'lighting.exr',sources:sourceInfo,cutoff,recipe,inventory,volumes:fields}));
   }
   signal.throwIfAborted();
   const zip=zipSync(archive,{level:0,mtime:new Date(2000,0,1)});
