@@ -23,7 +23,7 @@ export function densityGrid(l:VolumetricLayer){
     const u=x+warp*.18, v=y+warp*.25;
     const d=Math.hypot(u,v,z+.65);
     const shape=l.shape==='band' ? Math.exp(-Math.abs(v)*stretch*3)
-      : l.shape==='shell' ? Math.exp(-Math.abs(d-.36)*23)
+      : l.shape==='shell' ? Math.exp(-Math.abs(d-.34)*36)*saturate((Math.hypot(u,v)-.22)*12)
       : l.shape==='pillars' ? saturate(1.25-d*1.7)*saturate((d-.12)*9)
       : saturate(1.1-d*1.45);
     const a=u*l.scale, b=v*l.scale, c=z*l.scale;

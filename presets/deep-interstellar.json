@@ -8,9 +8,9 @@
       "seed": 23,
       "stellar": true,
       "colorMode": "blackbody",
-      "numPoints": 14000,
+      "numPoints": 11000,
       "bandStrength": 0,
-      "bandAngleDeg": 68,
+      "bandAngleDeg": 90,
       "bandConcentration": 3.1,
       "clusters": 0.04,
       "tempMin": 3400,
@@ -19,7 +19,23 @@
       "hdrMultiplier": 0.42,
       "halo": 0,
       "spikes": 0,
-      "depthGroup": "distant"
+      "depthGroup": "distant",
+      "exposure": -0.65,
+      "roll": 0,
+      "bloom": 0.22
+    },
+    {
+      "roll": 0,
+      "type": "galaxy",
+      "sourceId": "spiral",
+      "name": "Distant island",
+      "seed": 41,
+      "dirLonDeg": -21,
+      "dirLatDeg": 12,
+      "apparentSize": 0.033,
+      "numStars": 320,
+      "starSize": 1,
+      "coreGlow": 0.2
     },
     {
       "type": "points",

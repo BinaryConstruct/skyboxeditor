@@ -34,6 +34,17 @@ try {
   })
   const save=(suffix,data)=>writeFileSync(dir+'/'+name+suffix,data)
   await page.locator('.viewport canvas').screenshot({path:dir+'/'+name+'.png',timeout:20000})
+  if(process.env.VARIANTS){
+    for(const k of [1,2]){
+      await page.getByText('Seed variations',{exact:true}).click({force:true}).catch(()=>{})
+      const roll=page.getByRole('button',{name:'Reroll all',exact:true})
+      if(!await roll.isVisible())await page.getByText('Seed variations',{exact:true}).click()
+      await roll.click()
+      await page.locator('.viewport canvas').screenshot({path:dir+'/'+name+'-v'+k+'.png'})
+    }
+    await page.reload()
+    await page.waitForFunction(()=>window.stack?.().length)
+  }
   for(const size of (process.env.SIZES||'512').split(',').map(Number)){
    if(!size) continue
    const result=await page.evaluate(async size=>{

@@ -63,12 +63,10 @@ export function ScriptTab({ layers, onApply }: ScriptTabProps) {
         <h2>Scene script</h2>
       </div>
       <p className="hint" style={{ margin: 0 }}>
-        The whole scene as v2 JSON. Edit here to change any layer; valid edits
-        apply live. Built for scripted and AI edits — errors point at the line
-        or layer that broke. Schema:{' '}
+        Edit the scene as JSON. Changes apply when the scene is valid. Use v3 for environment fields.{' '}
         <a href="https://skyboxeditor.com/schema/scene.v2.schema.json" target="_blank" rel="noreferrer">
-          scene.v2.schema.json
-        </a>
+          v2 schema
+        </a>{' · '}<a href="/schema/scene.v3.schema.json" target="_blank" rel="noreferrer">v3 schema</a>
         {' · '}
         <a
           href="https://github.com/BinaryConstruct/skyboxeditor/blob/main/.claude/skills/skybox-scenes/SKILL.md"

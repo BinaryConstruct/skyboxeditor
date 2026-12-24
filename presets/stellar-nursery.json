@@ -9,8 +9,8 @@
       "stellar": true,
       "colorMode": "blackbody",
       "numPoints": 62000,
-      "bandStrength": 0.92,
-      "bandAngleDeg": 68,
+      "bandStrength": 0.18,
+      "bandAngleDeg": 90,
       "bandConcentration": 3.1,
       "clusters": 0.17,
       "tempMin": 3400,
@@ -20,10 +20,12 @@
       "halo": 0,
       "spikes": 0,
       "depthGroup": "distant",
-      "exposure": -1.4,
-      "bloom": 0.25
+      "exposure": -1.1,
+      "roll": 6,
+      "bloom": 0.22
     },
     {
+      "roll": 6,
       "type": "volumetric",
       "name": "Illuminated gas",
       "sourceId": "gas",
@@ -34,8 +36,6 @@
       "scale": 3.6,
       "stretch": 2.7,
       "erosion": 1.15,
-      "previewTextureSize": 512,
-      "shadow": 11,
       "warpStrength": 0.85,
       "density": 7,
       "absorption": 3,
@@ -52,7 +52,9 @@
         "g": 0.28,
         "b": 0.5,
         "a": 1
-      }
+      },
+      "shadow": 11,
+      "previewTextureSize": 512
     },
     {
       "type": "points",

@@ -1,0 +1,112 @@
+{
+  "version": 3,
+  "layers": [
+    {
+      "type": "points",
+      "sourceId": "field",
+      "name": "Distant field",
+      "seed": 23,
+      "stellar": true,
+      "colorMode": "blackbody",
+      "numPoints": 62000,
+      "bandStrength": 0.92,
+      "bandAngleDeg": 76,
+      "bandConcentration": 3.1,
+      "clusters": 0.31,
+      "tempMin": 3400,
+      "tempMax": 13000,
+      "magnitudePower": 3.4,
+      "hdrMultiplier": 0.42,
+      "halo": 0,
+      "spikes": 0,
+      "depthGroup": "distant",
+      "exposure": -1.2,
+      "roll": 57,
+      "bloom": 0.22
+    },
+    {
+      "roll": 57,
+      "type": "volumetric",
+      "name": "Illuminated gas",
+      "sourceId": "gas",
+      "depthGroup": "middle",
+      "sculpted": true,
+      "shape": "pillars",
+      "seed": 99,
+      "scale": 3.6,
+      "stretch": 4.5,
+      "erosion": 0.85,
+      "warpStrength": 1.72,
+      "density": 7,
+      "absorption": 3,
+      "steps": 64,
+      "emission": 1,
+      "innerColor": {
+        "r": 0.3,
+        "g": 1,
+        "b": 0.36,
+        "a": 1
+      },
+      "outerColor": {
+        "r": 0.12,
+        "g": 0.04,
+        "b": 0.55,
+        "a": 1
+      },
+      "lightX": -0.31,
+      "lightY": 0.2
+    },
+    {
+      "roll": 105,
+      "type": "volumetric",
+      "name": "Ion arc",
+      "sourceId": "arc",
+      "depthGroup": "middle",
+      "sculpted": true,
+      "shape": "shell",
+      "seed": 32,
+      "scale": 3.6,
+      "stretch": 2.7,
+      "erosion": 0.85,
+      "warpStrength": 0.85,
+      "density": 12,
+      "absorption": 3,
+      "steps": 64,
+      "emission": 2.2,
+      "innerColor": {
+        "r": 0.85,
+        "g": 0.06,
+        "b": 0.44,
+        "a": 1
+      },
+      "outerColor": {
+        "r": 0.21,
+        "g": 0.03,
+        "b": 0.08,
+        "a": 1
+      },
+      "lightX": 0.3,
+      "shadow": 3
+    },
+    {
+      "type": "points",
+      "sourceId": "beacons",
+      "name": "Near stars",
+      "seed": 81,
+      "stellar": true,
+      "colorMode": "blackbody",
+      "numPoints": 850,
+      "bandStrength": 0,
+      "bandAngleDeg": 68,
+      "bandConcentration": 3.1,
+      "clusters": 0.09,
+      "tempMin": 3400,
+      "tempMax": 13000,
+      "magnitudePower": 6,
+      "hdrMultiplier": 2.5,
+      "halo": 0.52,
+      "spikes": 0.27,
+      "depthGroup": "foreground"
+    }
+  ]
+}

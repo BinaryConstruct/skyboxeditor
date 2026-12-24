@@ -11,7 +11,11 @@ no accounts, no servers, no telemetry.
 > original [Spacescape](http://alexcpeterson.com/spacescape) project
 > (Alex Peterson, MIT).
 
-![BinaryConstruct Skybox Editor](Docs/images/binaryconstruct-skybox-editor.png)
+![Galactic Frontier with a dark lane through the galactic plane](Docs/images/galactic-frontier.png)
+
+Start with Galactic Frontier or [compare the eight environment presets](Docs/images/environment-looks.png). Open **Composition and display** in a layer to rotate its field, reduce brightness in a cone, or keep its seed fixed. Use **Seed variations** to reroll a depth group. The layer stack controls draw order.
+
+Enable **Stellar profile** on a point layer or **Sculpted gas** on a volumetric layer. The first visible layer with AgX enabled sets the scene's display transform. HDR and EXR preserve linear light. Use the [v3 schema](public/schema/scene.v3.schema.json) for environment fields. Open the previous default with `?preset=purple-nebula-complex`.
 
 <p align="center">
   <img src="Docs/images/black-hole.png" alt="Geodesic-lensed black hole with accretion disc, bending a background galaxy" width="580" />

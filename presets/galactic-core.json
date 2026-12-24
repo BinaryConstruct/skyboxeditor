@@ -1,0 +1,111 @@
+{
+  "version": 3,
+  "layers": [
+    {
+      "type": "points",
+      "sourceId": "field",
+      "name": "Distant field",
+      "seed": 23,
+      "stellar": true,
+      "colorMode": "blackbody",
+      "numPoints": 100000,
+      "bandStrength": 0.92,
+      "bandAngleDeg": 90,
+      "bandConcentration": 3.1,
+      "clusters": 0.26,
+      "tempMin": 3400,
+      "tempMax": 6700,
+      "magnitudePower": 3.4,
+      "hdrMultiplier": 1.05,
+      "halo": 0,
+      "spikes": 0,
+      "depthGroup": "distant",
+      "exposure": -0.75,
+      "roll": -13,
+      "bloom": 0.22
+    },
+    {
+      "roll": -13,
+      "type": "volumetric",
+      "name": "Illuminated gas",
+      "sourceId": "gas",
+      "depthGroup": "middle",
+      "sculpted": true,
+      "shape": "band",
+      "seed": 47,
+      "scale": 3.6,
+      "stretch": 1.35,
+      "erosion": 0.85,
+      "warpStrength": 0.85,
+      "density": 7,
+      "absorption": 3,
+      "steps": 64,
+      "emission": 2.5,
+      "innerColor": {
+        "r": 1,
+        "g": 0.67,
+        "b": 0.31,
+        "a": 1
+      },
+      "outerColor": {
+        "r": 0.35,
+        "g": 0.14,
+        "b": 0.07,
+        "a": 1
+      },
+      "shadow": 6,
+      "lightX": 0.02,
+      "lightY": 0.01
+    },
+    {
+      "roll": -13,
+      "type": "volumetric",
+      "name": "Foreground rifts",
+      "sourceId": "rifts",
+      "depthGroup": "middle",
+      "sculpted": true,
+      "shape": "band",
+      "seed": 74,
+      "scale": 3.6,
+      "stretch": 3.8,
+      "erosion": 0.85,
+      "warpStrength": 0.85,
+      "density": 12,
+      "absorption": 9,
+      "steps": 64,
+      "emission": 1,
+      "innerColor": {
+        "r": 0.12,
+        "g": 0.08,
+        "b": 0.04,
+        "a": 1
+      },
+      "outerColor": {
+        "r": 0.05,
+        "g": 0.01,
+        "b": 0.01,
+        "a": 1
+      }
+    },
+    {
+      "type": "points",
+      "sourceId": "beacons",
+      "name": "Near stars",
+      "seed": 81,
+      "stellar": true,
+      "colorMode": "blackbody",
+      "numPoints": 850,
+      "bandStrength": 0,
+      "bandAngleDeg": 68,
+      "bandConcentration": 3.1,
+      "clusters": 0.09,
+      "tempMin": 3400,
+      "tempMax": 13000,
+      "magnitudePower": 6,
+      "hdrMultiplier": 2.5,
+      "halo": 0.52,
+      "spikes": 0.27,
+      "depthGroup": "foreground"
+    }
+  ]
+}

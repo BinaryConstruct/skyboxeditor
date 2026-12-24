@@ -1,0 +1,79 @@
+{
+  "version": 3,
+  "layers": [
+    {
+      "type": "points",
+      "sourceId": "field",
+      "name": "Distant field",
+      "seed": 23,
+      "stellar": true,
+      "colorMode": "blackbody",
+      "numPoints": 20000,
+      "bandStrength": 0.05,
+      "bandAngleDeg": 90,
+      "bandConcentration": 3.1,
+      "clusters": 0.17,
+      "tempMin": 3400,
+      "tempMax": 13000,
+      "magnitudePower": 3.4,
+      "hdrMultiplier": 0.42,
+      "halo": 0,
+      "spikes": 0,
+      "depthGroup": "distant",
+      "exposure": -0.85,
+      "roll": -16,
+      "bloom": 0.22
+    },
+    {
+      "roll": -16,
+      "type": "volumetric",
+      "name": "Illuminated gas",
+      "sourceId": "gas",
+      "depthGroup": "middle",
+      "sculpted": true,
+      "shape": "shell",
+      "seed": 61,
+      "scale": 6.1,
+      "stretch": 2,
+      "erosion": 1.2,
+      "warpStrength": 0.35,
+      "density": 15,
+      "absorption": 3,
+      "steps": 64,
+      "emission": 1.7,
+      "innerColor": {
+        "r": 0.25,
+        "g": 1,
+        "b": 0.92,
+        "a": 1
+      },
+      "outerColor": {
+        "r": 0.78,
+        "g": 0.08,
+        "b": 0.09,
+        "a": 1
+      },
+      "shadow": 3
+    },
+    {
+      "type": "points",
+      "sourceId": "beacons",
+      "name": "Near stars",
+      "seed": 81,
+      "stellar": true,
+      "colorMode": "blackbody",
+      "numPoints": 850,
+      "bandStrength": 0,
+      "bandAngleDeg": 68,
+      "bandConcentration": 3.1,
+      "clusters": 0.09,
+      "tempMin": 3400,
+      "tempMax": 13000,
+      "magnitudePower": 6,
+      "hdrMultiplier": 2.5,
+      "halo": 0.52,
+      "spikes": 0.27,
+      "depthGroup": "foreground"
+    }
+  ]
+}

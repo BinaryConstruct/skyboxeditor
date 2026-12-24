@@ -1,3 +1,5 @@
+import {readFileSync,readdirSync} from 'node:fs';
+import {parseSceneScript} from './sceneScript';
 import {variantLayers} from '../export/batch';
 import {defaultPlanetLayer} from './layers';
 import { it, expect } from 'vitest';
@@ -33,4 +35,12 @@ it.each([[45,0],[180,0],[0,90]])('suppresses bright stars at %d,%d across seams'
   const a=generatePoints(l),b=generatePoints({...l,quietRadius:35});
   expect(a.positions).toEqual(b.positions);
   expect(b.colors.filter((v,i)=>i%4===0&&a.colors[i]>.5&&v<.1).length).toBeGreaterThan(100);
+});
+
+it.each(readdirSync('presets').filter(n=>n.endsWith('.json')))('round trips %s through Script',file=>{
+  const data=readFileSync('presets/'+file,'utf8');
+  const parsed=parseSceneScript(data);
+  if(!parsed.ok)throw Error(parsed.error.message);
+  const saved=toJsonString(parsed.layers);
+  expect(fromJsonString(saved).layers).toEqual(parsed.layers);
 });

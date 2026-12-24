@@ -34,7 +34,7 @@ const presets: Record<string, string> = Object.fromEntries(
 const parsePreset = (text: string) =>
   text.trimStart().startsWith('{') ? fromJsonString(text) : importLegacyXml(text);
 
-const DEFAULT_PRESET = 'purple-nebula-complex';
+const DEFAULT_PRESET = 'galactic-frontier';
 
 /** ?preset=name — used by tests/screenshots and shareable links. */
 function initialPreset(): string {
