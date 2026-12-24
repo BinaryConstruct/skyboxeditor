@@ -1,3 +1,4 @@
+import { isSky, hours, sun, cycleShader } from '../core/atmosphere';
 import { getSpriteAsset } from '../assets/spriteStore';
 import { slices } from './volume';
 import { DataTexture, FloatType, HalfFloatType, RGBAFormat } from 'three';
@@ -31,9 +32,11 @@ export async function environmentPackage(
   count: number,
   signal: AbortSignal,
   progress: (s: string) => void,
-  volumes = false,
+  volumes: boolean | 64 | 128 = false,
+  emitVolume = false,
+  cycle = false,
 ) {
-  const summary = packageSummary(stack, size, count, volumes);
+  const summary = packageSummary(stack, size, count, volumes, emitVolume, cycle);
   if (summary.error) throw Error(summary.error);
   const archive: Record<string, Uint8Array> = {};
   let total = 0;
@@ -101,6 +104,32 @@ export async function environmentPackage(
     add('preview.png', await bytes(await floatToPngBlob(ref.display ?? ref.pixels, 2 * size, size)));
     const lighting = included.filter((l) => l.lighting !== false).map(unlit);
     add('lighting.exr', await exr((await bake(lighting)).pixels, size));
+    const dayCycles = [];
+    if (cycle) {
+      for (const [i, l] of included.entries()) {
+        if (!isSky(l)) continue;
+        const frames = [];
+        for (const hour of hours) {
+          progress('Sky ' + l.name + ' · ' + hour + ' h');
+          const sky = await bake([{ ...l, hour, sunDisk: false }]);
+          const path = add(
+            'sky-' + i + '-' + String(hour * 60).padStart(4, '0') + '.exr',
+            await exr(sky.pixels, size),
+          );
+          frames.push({ hour, path, ...sun(hour, l.heading) });
+        }
+        dayCycles.push({
+          layer: i,
+          periodHours: 24,
+          headingDegrees: l.heading ?? 0,
+          sunDisk: false,
+          sourceId: sources[layers.indexOf(l)].id,
+          blend: [l.sourceBlendFactor, l.destBlendFactor],
+          frames,
+        });
+      }
+      if (dayCycles.length) add('day-cycle.glsl', strToU8(cycleShader));
+    }
     const fields = [];
     if (volumes) {
       for (const [i, l] of layers.entries()) {
@@ -108,7 +137,16 @@ export async function environmentPackage(
           if (sources[i].mode === 'bake' || i <= cutoff)
             throw Error('Select layer for ' + l.name + ' to separate volume data from the background.');
           progress('Density slices · ' + l.name);
-          fields.push(await slices(l, included.indexOf(l), signal, add));
+          fields.push(
+            await slices(
+              l,
+              included.indexOf(l),
+              signal,
+              add,
+              volumes === 128 ? 128 : 64,
+              emitVolume ? exr : undefined,
+            ),
+          );
         }
       }
     }
@@ -198,14 +236,17 @@ export async function environmentPackage(
     add(
       'import.txt',
       strToU8(
-        'Start at black. For each recipe entry in order choose ONE representation. For aligned images use light + through * background in linear RGB (through defaults to 1). Catalog and local texture entries may include aligned alternatives. Apply display effects once. Use lighting.exr for reflections only.',
+        'Start at black. For each recipe entry in order choose ONE representation. For aligned images use light + through * background in linear RGB (through defaults to 1). Catalog and local texture entries may include aligned alternatives. Apply display effects once. Use lighting.exr for reflections only.' +
+          (dayCycles.length
+            ? ' Replace the corresponding sky layer with its disk-free day cycle. Blend neighboring frames in linear RGB before grading. Wrap the last frame to hour 24 using frame zero. See day-cycle.glsl. Render one sun and scale its light by smoothstep(-0.005, 0.115, direction.y). The reference and lighting images show the authored hour.'
+            : ''),
       ),
     );
     add(
       'environment.json',
       json({
         version: 1,
-        generator: 'skyboxeditor/e10.1',
+        generator: 'skyboxeditor/e10.2',
         variation: k,
         project: 'project.json',
         projection: 'equirectangular',
@@ -223,6 +264,7 @@ export async function environmentPackage(
         recipe,
         inventory,
         volumes: fields,
+        ...(dayCycles.length ? { dayCycles } : {}),
       }),
     );
   }

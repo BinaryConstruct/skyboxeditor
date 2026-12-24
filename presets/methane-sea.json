@@ -1,0 +1,19 @@
+{
+  "version": 3,
+  "layers": [
+    {
+      "type": "noise",
+      "name": "methane sea",
+      "sourceId": "sky",
+      "atmosphere": "methane",
+      "hour": 8,
+      "heading": -43,
+      "clouds": 0.61,
+      "seed": 76,
+      "exposure": 0,
+      "bloom": 0.16,
+      "depthGroup": "distant",
+      "delivery": "layer"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "version": 3,
+  "layers": [
+    {
+      "type": "noise",
+      "name": "earth sunset",
+      "sourceId": "sky",
+      "atmosphere": "earth",
+      "hour": 17.63,
+      "heading": 67,
+      "clouds": 0.46,
+      "seed": 37,
+      "exposure": 0,
+      "bloom": 0.16,
+      "depthGroup": "distant",
+      "delivery": "layer"
+    }
+  ]
+}

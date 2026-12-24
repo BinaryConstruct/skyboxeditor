@@ -1,0 +1,19 @@
+{
+  "version": 3,
+  "layers": [
+    {
+      "type": "noise",
+      "name": "earth coast",
+      "sourceId": "sky",
+      "atmosphere": "earth",
+      "hour": 10,
+      "heading": -20,
+      "clouds": 0.53,
+      "seed": 17,
+      "exposure": 0,
+      "bloom": 0.16,
+      "depthGroup": "distant",
+      "delivery": "layer"
+    }
+  ]
+}

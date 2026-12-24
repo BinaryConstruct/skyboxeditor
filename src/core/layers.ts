@@ -40,6 +40,8 @@ export interface RampStop {
 
 export interface LayerCommon {
   roll?: number;
+  tilt?: number;
+  autoPlace?: boolean;
   quietLon?: number;
   quietLat?: number;
   quietRadius?: number;
@@ -81,6 +83,13 @@ export interface MaskParams {
 
 export interface NoiseLayer extends LayerCommon {
   type: 'noise';
+  atmosphere?: string;
+  hour?: number;
+  heading?: number;
+  haze?: number;
+  clouds?: number;
+  terrain?: number;
+  sunDisk?: boolean;
   noiseType: NoiseType;
   octaves: number;
   gain: number;
@@ -165,6 +174,12 @@ export interface VolumetricLayer extends LayerCommon {
   stretch?: number;
   erosion?: number;
   lightX?: number;
+  lightZ?: number;
+  keyPower?: number;
+  fillX?: number;
+  fillY?: number;
+  fillZ?: number;
+  fillPower?: number;
   lightY?: number;
   shadow?: number;
   emission?: number;

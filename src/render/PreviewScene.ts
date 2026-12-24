@@ -1,3 +1,5 @@
+import {buildAtmosphere} from './atmosphere';
+import {isSky} from '../core/atmosphere';
 import {galaxyElement} from './element';
 import {buildCloud} from './cloud';
 import { Display, displayCube } from './display';
@@ -570,7 +572,7 @@ export class PreviewScene {
   private buildLayer(layer: Layer, index: number, final=false, pass:'both'|'transmission'|'emission'='both'): LayerObject {
     if(layer.type==='volumetric' && layer.sculpted) return buildCloud(this.renderer,layer,index,SKY_RADIUS,pass,final);
     switch (layer.type) {
-      case 'noise': return this.buildNoiseLayer(layer, index);
+      case 'noise': return isSky(layer) ? buildAtmosphere(layer,index,SKY_RADIUS) : this.buildNoiseLayer(layer, index);
       case 'points': return this.buildPointsLayer(layer, index, final);
       case 'billboards': return this.buildBillboardsLayer(layer, index);
       case 'volumetric': return this.buildVolumetricLayer(layer, index);
@@ -1393,7 +1395,13 @@ export class PreviewScene {
     let eqRt: THREE.WebGLRenderTarget | undefined;
     try {
     signal?.throwIfAborted();
-    for(const layer of exportLayers) objs.push(this.buildLayer(layer,objs.length,true,pass));
+    for (const layer of exportLayers) {
+      if (signal && (layer.type === 'volumetric' || layer.type === 'blackhole')) {
+        await new Promise(resolve => setTimeout(resolve, 0));
+        signal.throwIfAborted();
+      }
+      objs.push(this.buildLayer(layer,objs.length,true,pass));
+    }
     // wait for async layer content (star catalog) and texture callbacks
     await Promise.all(objs.map((o) => o.ready ?? Promise.resolve()));
     await new Promise((r) => setTimeout(r, 0));

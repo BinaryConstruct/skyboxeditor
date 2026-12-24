@@ -63,12 +63,13 @@ const OPTIONAL: Record<LayerType, Record<string, FieldKind>> = {
 };
 
 const extensions: Partial<Record<LayerType, Record<string, FieldKind>>> = {
-  volumetric: { sculpted:'bool', shape:'string', stretch:'real', erosion:'real', lightX:'real',
+  noise: { atmosphere:'string', hour:'real', heading:'real', haze:'real', clouds:'real', terrain:'real', sunDisk:'bool' },
+  volumetric: { lightZ:'real', keyPower:'real', fillX:'real', fillY:'real', fillZ:'real', fillPower:'real', sculpted:'bool', shape:'string', stretch:'real', erosion:'real', lightX:'real',
     lightY:'real', shadow:'real', emission:'real' },
   points: { stellar: 'bool', clusters: 'real', halo: 'real', spikes: 'real' },
 };
 const environmentFields: Record<string, FieldKind> = {
-  roll:'real', quietLon:'real', quietLat:'real', quietRadius:'real',
+  tilt:'real', autoPlace:'bool', roll:'real', quietLon:'real', quietLat:'real', quietRadius:'real',
   sourceId: 'string', fixedSeed: 'bool', depthGroup: 'string', delivery: 'string',
   lighting: 'bool', exposure: 'real', bloom: 'real', warmth: 'real',
 };

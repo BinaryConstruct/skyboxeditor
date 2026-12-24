@@ -218,6 +218,12 @@
               "visible": {
                 "type": "boolean"
               },
+              "tilt": {
+                "type": "number"
+              },
+              "autoPlace": {
+                "type": "boolean"
+              },
               "roll": {
                 "type": "number"
               },
@@ -253,6 +259,27 @@
               },
               "warmth": {
                 "type": "number"
+              },
+              "atmosphere": {
+                "type": "string"
+              },
+              "hour": {
+                "type": "number"
+              },
+              "heading": {
+                "type": "number"
+              },
+              "haze": {
+                "type": "number"
+              },
+              "clouds": {
+                "type": "number"
+              },
+              "terrain": {
+                "type": "number"
+              },
+              "sunDisk": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -467,6 +494,12 @@
                 "type": "string"
               },
               "visible": {
+                "type": "boolean"
+              },
+              "tilt": {
+                "type": "number"
+              },
+              "autoPlace": {
                 "type": "boolean"
               },
               "roll": {
@@ -765,6 +798,12 @@
               "visible": {
                 "type": "boolean"
               },
+              "tilt": {
+                "type": "number"
+              },
+              "autoPlace": {
+                "type": "boolean"
+              },
               "roll": {
                 "type": "number"
               },
@@ -1030,6 +1069,12 @@
               "visible": {
                 "type": "boolean"
               },
+              "tilt": {
+                "type": "number"
+              },
+              "autoPlace": {
+                "type": "boolean"
+              },
               "roll": {
                 "type": "number"
               },
@@ -1064,6 +1109,24 @@
                 "type": "number"
               },
               "warmth": {
+                "type": "number"
+              },
+              "lightZ": {
+                "type": "number"
+              },
+              "keyPower": {
+                "type": "number"
+              },
+              "fillX": {
+                "type": "number"
+              },
+              "fillY": {
+                "type": "number"
+              },
+              "fillZ": {
+                "type": "number"
+              },
+              "fillPower": {
                 "type": "number"
               },
               "sculpted": {
@@ -1225,6 +1288,12 @@
               "visible": {
                 "type": "boolean"
               },
+              "tilt": {
+                "type": "number"
+              },
+              "autoPlace": {
+                "type": "boolean"
+              },
               "roll": {
                 "type": "number"
               },
@@ -1376,6 +1445,12 @@
                 "type": "boolean"
               },
               "visible": {
+                "type": "boolean"
+              },
+              "tilt": {
+                "type": "number"
+              },
+              "autoPlace": {
                 "type": "boolean"
               },
               "roll": {
@@ -1645,6 +1720,12 @@
               "visible": {
                 "type": "boolean"
               },
+              "tilt": {
+                "type": "number"
+              },
+              "autoPlace": {
+                "type": "boolean"
+              },
               "roll": {
                 "type": "number"
               },
@@ -1800,6 +1881,12 @@
               "visible": {
                 "type": "boolean"
               },
+              "tilt": {
+                "type": "number"
+              },
+              "autoPlace": {
+                "type": "boolean"
+              },
               "roll": {
                 "type": "number"
               },
@@ -1921,6 +2008,12 @@
                 "type": "boolean"
               },
               "visible": {
+                "type": "boolean"
+              },
+              "tilt": {
+                "type": "number"
+              },
+              "autoPlace": {
                 "type": "boolean"
               },
               "roll": {

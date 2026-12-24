@@ -1,3 +1,4 @@
+import { isSky, hours } from '../core/atmosphere';
 import type { Layer } from '../core/layers';
 
 export type Mode = 'bake' | 'layer' | 'texture' | 'both' | 'data' | 'omit';
@@ -77,10 +78,32 @@ export function estimateMiB(layers: Layer[], size: number, count: number) {
   return Math.ceil(archive / 1024 ** 2);
 }
 
-export function packageSummary(layers: Layer[], size: number, count: number, volumes: boolean) {
+export function packageSummary(
+  layers: Layer[],
+  size: number,
+  count: number,
+  volumes: boolean | 64 | 128,
+  emitVolume = false,
+  cycle = false,
+) {
   try {
     const { segments, cutoff, sources } = plan(layers);
-    const estimated = estimateMiB(layers, size, count);
+    let extra = 0;
+    for (const [i, l] of layers.entries()) {
+      if (sources[i].mode === 'omit') continue;
+      if (volumes && l.type === 'volumetric' && l.sculpted)
+        extra += (volumes === 128 ? 128 : 64) ** 3 * (emitVolume ? 14 : 5);
+      if (cycle && isSky(l)) {
+        if (l.sourceBlendFactor !== 'one' || !['one', 'zero'].includes(l.destBlendFactor))
+          return { error: 'For day cycles use source blend One and destination One or Zero.' };
+        if (i <= cutoff || sources[i].mode !== 'layer')
+          return {
+            error: 'Choose Layer for each planetary sky and move it above any lens to export a day cycle.',
+          };
+        extra += hours.length * size * size * 18;
+      }
+    }
+    const estimated = estimateMiB(layers, size, count) + Math.ceil((extra * count) / 1024 ** 2);
     if (estimated > 480)
       return {
         error:

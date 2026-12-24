@@ -6,17 +6,26 @@ const saturate = (x: number) => Math.min(1, Math.max(0, x));
 const cache = new Map<string, Uint8Array>();
 
 // Cell centers span the cube [-1,1]^3. Raw density is independent of illumination.
-export function densityGrid(l: VolumetricLayer) {
-  const key = JSON.stringify([l.seed, l.scale, l.warpStrength, l.shape, l.stretch, l.erosion, l.shelfAmount]);
+export function densityGrid(l: VolumetricLayer, size = GRID) {
+  const key = JSON.stringify([
+    size,
+    l.seed,
+    l.scale,
+    l.warpStrength,
+    l.shape,
+    l.stretch,
+    l.erosion,
+    l.shelfAmount,
+  ]);
   const hit = cache.get(key);
   if (hit) return hit;
   const n = new PerlinNoise(l.seed);
-  const data = new Uint8Array(GRID ** 3);
+  const data = new Uint8Array(size ** 3);
   const stretch = l.stretch ?? 2;
   for (let i = 0; i < data.length; i++) {
-    const x = (((i % GRID) + 0.5) * 2) / GRID - 1;
-    const y = (((Math.floor(i / GRID) % GRID) + 0.5) * 2) / GRID - 1;
-    const z = ((Math.floor(i / GRID ** 2) + 0.5) * 2) / GRID - 1;
+    const x = (((i % size) + 0.5) * 2) / size - 1;
+    const y = (((Math.floor(i / size) % size) + 0.5) * 2) / size - 1;
+    const z = ((Math.floor(i / size ** 2) + 0.5) * 2) / size - 1;
     const radius = Math.sqrt(x * x + y * y + z * z);
     if (radius > 0.99 || radius < 0.24) continue;
     const warp = n.fbm(x * 2, y * 2, z * 2, 3) * l.warpStrength;
@@ -47,29 +56,36 @@ export function densityGrid(l: VolumetricLayer) {
 }
 
 // Cache illumination at voxel centers so additional view samples don't launch shadow marches.
-export function litGrid(l: VolumetricLayer) {
-  const density = densityGrid(l);
+export function litGrid(l: VolumetricLayer, size = GRID) {
+  const density = densityGrid(l, size);
   const data = new Uint8Array(density.length * 2);
-  const light = [l.lightX ?? 0.2, l.lightY ?? 0.12, -0.6].map((v) => saturate(v * 0.5 + 0.5) * (GRID - 1));
+  const lights = [
+    [l.lightX ?? 0.2, l.lightY ?? 0.12, l.lightZ ?? -0.6, l.keyPower ?? 1],
+    [l.fillX ?? -0.35, l.fillY ?? -0.18, l.fillZ ?? -0.55, l.fillPower ?? 0],
+  ]
+    .filter((v) => v[3] > 0)
+    .map(([x, y, z, power]) => ({ p: [x, y, z].map((v) => saturate(v * 0.5 + 0.5) * (size - 1)), power }));
   for (let i = 0; i < density.length; i++) {
     if (!density[i]) continue;
-    const x = i % GRID,
-      y = Math.floor(i / GRID) % GRID,
-      z = Math.floor(i / GRID ** 2);
-    const dx = light[0] - x,
-      dy = light[1] - y,
-      dz = light[2] - z;
-    const distance = (Math.hypot(dx, dy, dz) * 2) / GRID;
-    let depth = 0;
-    for (let step = 1; step <= 12; step++) {
-      const t = step / 12;
-      const idx = Math.round(x + dx * t) + GRID * (Math.round(y + dy * t) + GRID * Math.round(z + dz * t));
-      depth += density[idx] / 255;
+    const x = i % size,
+      y = Math.floor(i / size) % size,
+      z = Math.floor(i / size ** 2);
+    let value = 0;
+    for (const { p, power } of lights) {
+      const dx = p[0] - x,
+        dy = p[1] - y,
+        dz = p[2] - z;
+      const distance = (Math.hypot(dx, dy, dz) * 2) / size;
+      let depth = 0;
+      for (let step = 1; step <= 12; step++) {
+        const t = step / 12;
+        const idx = Math.round(x + dx * t) + size * (Math.round(y + dy * t) + size * Math.round(z + dz * t));
+        depth += density[idx] / 255;
+      }
+      value += (power * Math.exp((-depth * distance * (l.shadow ?? 4)) / 12)) / (1 + distance * distance * 9);
     }
     data[i * 2] = density[i];
-    data[i * 2 + 1] = Math.round(
-      (255 * Math.exp((-depth * distance * (l.shadow ?? 4)) / 12)) / (1 + distance * distance * 9),
-    );
+    data[i * 2 + 1] = Math.round(255 * saturate(value));
   }
   return data;
 }

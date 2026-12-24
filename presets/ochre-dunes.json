@@ -1,0 +1,19 @@
+{
+  "version": 3,
+  "layers": [
+    {
+      "type": "noise",
+      "name": "ochre dunes",
+      "sourceId": "sky",
+      "atmosphere": "ochre",
+      "hour": 15,
+      "heading": 25,
+      "clouds": 0.28,
+      "seed": 84,
+      "exposure": 0,
+      "bloom": 0.16,
+      "depthGroup": "distant",
+      "delivery": "layer"
+    }
+  ]
+}

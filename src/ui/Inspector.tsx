@@ -67,9 +67,11 @@ export function Inspector({ layer, userSprites = [], onChange }: InspectorProps)
       <details>
         <summary>Composition and display</summary>
         <Group title="Composition">
+          {'dirLonDeg' in layer&&<CheckField label="Place on reroll" value={!!layer.autoPlace} onChange={autoPlace=>set({autoPlace})}/>}
           <CheckField label="Keep seed" value={!!layer.fixedSeed} onChange={fixedSeed=>set({fixedSeed})} />
           <SelectField label="Depth group" value={layer.depthGroup??'middle'} options={['distant','middle','foreground'].map(value=>({value,label:value}))} onChange={depthGroup=>set({depthGroup})} />
           {(layer.type==='points'||layer.type==='volumetric'&&layer.sculpted) && <>
+            <SliderField label="Tilt °" value={layer.tilt??0} min={-90} max={90} onChange={tilt=>set({tilt})}/>
             <SliderField label="Roll °" value={layer.roll??0} min={-180} max={180} onChange={roll=>set({roll})} />
             <SliderField label="Quiet radius °" value={layer.quietRadius??0} min={0} max={170} onChange={quietRadius=>set({quietRadius})} />
             <SliderField label="Quiet longitude °" value={layer.quietLon??0} min={-180} max={180} onChange={quietLon=>set({quietLon})} />
@@ -86,7 +88,17 @@ export function Inspector({ layer, userSprites = [], onChange }: InspectorProps)
         <CheckField label="Include in lighting" value={layer.lighting!==false} onChange={(lighting)=>set({lighting})} />
       </Group>
       </details>
-      {layer.type === 'noise' && <NoiseControls layer={layer} set={set} />}
+      {layer.type === 'noise' && <>
+        <Group title="Planetary sky">
+          <SelectField label="Atmosphere" value={layer.atmosphere??'off'} options={[{value:'off',label:'Off · noise'},{value:'earth',label:'Earth'},{value:'ochre',label:'Ochre desert'},{value:'methane',label:'Methane ocean'}]} onChange={atmosphere=>set<NoiseLayer>({atmosphere})}/>
+          {layer.atmosphere && layer.atmosphere!=='off' && <>
+            {([['hour','Local hour',10,0,24],['heading','Sun heading °',0,-180,180],['clouds','Cloud cover',.48,0,1],['haze','Haze',.65,0,2],['terrain','Ridge height',1,0,2]] as const).map(([key,label,initial,min,max])=>
+              <SliderField key={key} label={label} value={layer[key]??initial} min={min} max={max} step={key==='heading'?1:.01} onChange={v=>set<NoiseLayer>({[key]:v})}/>)}
+            <CheckField label="Draw sun disk" value={layer.sunDisk!==false} onChange={sunDisk=>set<NoiseLayer>({sunDisk})}/>
+          </>}
+        </Group>
+        {(!layer.atmosphere||layer.atmosphere==='off')&&<NoiseControls layer={layer} set={set}/>}
+      </>}
       {layer.type === 'points' && <PointsControls layer={layer} set={set} />}
       {layer.type === 'billboards' && (
         <BillboardsControls layer={layer} set={set} userSprites={userSprites} />
@@ -363,6 +375,8 @@ function VolumetricControls({ layer, set }: { layer: VolumetricLayer; set: Sette
         <SelectField label="Shape" value={layer.shape??'cloud'} options={['cloud','pillars','shell','band'].map(value=>({value,label:value}))} onChange={shape=>set({shape})} />
         {([['stretch','Stretch',2,0.2,6],['erosion','Erosion',0.7,0,2],['scale','Scale',2,0.1,8],['warpStrength','Warp',0.5,0,2],
           ['shelfAmount','Shelf',0.25,0,1],['lightX','Light X',0.2,-1,1],['lightY','Light Y',0.12,-1,1],
+          ['lightZ','Light Z',-.6,-1,1],['keyPower','Key power',1,0,2],['fillPower','Fill power',0,0,2],
+          ['fillX','Fill X',-.35,-1,1],['fillY','Fill Y',-.18,-1,1],['fillZ','Fill Z',-.55,-1,1],
           ['shadow','Shadow',4,0,16],['emission','Emission',1,0,8]] as const).map(([key,label,initial,min,max])=>
           <SliderField key={key} label={label} value={layer[key]??initial} min={min} max={max} step={0.01} onChange={v=>set({[key]:v})} />)}
       </Group> : <Group title="Density field">

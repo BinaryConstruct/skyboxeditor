@@ -1,3 +1,5 @@
+import {SceneLayout} from './ui/SceneLayout';
+import {isSky} from './core/atmosphere';
 import {environmentPackage} from './export/environment';
 import {choices,delivery,packageSummary} from './export/plan';
 import {uniqueId} from './core/composition';
@@ -62,7 +64,9 @@ export default function App() {
   const [selected, setSelected] = useState(0);
   const [grid, setGrid] = useState(false);
   const [spriteVersion, setSpriteVersion] = useState(0);
-  const [volumes,setVolumes]=useState(false);
+  const [volumes,setVolumes]=useState<false|64|128>(false);
+  const [emitVolume,setEmitVolume]=useState(false);
+  const [cycle,setCycle]=useState(false);
   const [packageMode,setPackageMode]=useState(false);
   const cancel=useRef<AbortController|null>(null);
   const [exportOpen, setExportOpen] = useState(false);
@@ -137,7 +141,12 @@ export default function App() {
     dirtyRef.current.clear();
     setBeforeRoll(null);
     setLayers(next);
-    if (!keepSelection) setSelected(0);
+    if (!keepSelection) {
+      setSelected(0);
+      setCycle(false);
+      setVolumes(false);
+      setEmitVolume(false);
+    }
     else setSelected((s) => Math.min(s, Math.max(0, next.length - 1)));
     sceneRef.current?.setLayers(next);
   };
@@ -477,7 +486,7 @@ export default function App() {
     }
   };
 
-  const summary = packageMode ? packageSummary(layers,exportSize,exportBatch,volumes) : undefined;
+  const summary = packageMode ? packageSummary(layers,exportSize,exportBatch,volumes,emitVolume,cycle) : undefined;
   const runExport = async () => {
     const scene = sceneRef.current;
     if (!scene || exporting) return;
@@ -487,7 +496,7 @@ export default function App() {
       if(packageMode){
         const controller=new AbortController();
         cancel.current=controller;
-        const blob=await environmentPackage(scene,layers,exportSize,exportBatch,controller.signal,setBatchProgress,volumes);
+        const blob=await environmentPackage(scene,layers,exportSize,exportBatch,controller.signal,setBatchProgress,volumes,emitVolume,cycle);
         downloadBlob(presetName+'-environment.zip',blob);
         setExportOpen(false);
         return;
@@ -714,7 +723,10 @@ export default function App() {
                 </select>
               </label>)}
               {layers.some(l=>l.type==='volumetric'&&l.sculpted&&l.visible!==false)&&
-                <label><input type="checkbox" disabled={exporting} checked={volumes} onChange={e=>setVolumes(e.target.checked)} /> Density slices · 64³ (experimental)</label>}
+                <><label><input type="checkbox" disabled={exporting} checked={!!volumes} onChange={e=>setVolumes(e.target.checked?64:false)} /> Density slices (experimental)</label>
+                {volumes&&<><label>Grid size<select value={volumes} disabled={exporting} onChange={e=>setVolumes(e.target.value==='128'?128:64)}><option value="64">64³</option><option value="128">128³</option></select></label>
+                <label><input type="checkbox" checked={emitVolume} disabled={exporting} onChange={e=>setEmitVolume(e.target.checked)}/> RGB emission slices</label></>}</>}
+              {layers.some(l=>isSky(l)&&l.visible!==false&&l.delivery!=='omit')&&<label><input type="checkbox" checked={cycle} disabled={exporting} onChange={e=>setCycle(e.target.checked)}/> Day cycle · 14 linear EXRs per sky, no sun disk</label>}
               {summary?.error && <small role="alert">{summary.error}</small>}
               {summary?.parts && <details>
                 <summary>View export order · about {summary.estimated} MiB</summary>
@@ -798,14 +810,15 @@ export default function App() {
               </select>
             </label>
 
+            {layers.some(l=>l.type==='points'||'dirLonDeg' in l||(l.type==='volumetric'&&l.sculpted))&&
+              <SceneLayout key={presetName} layers={layers} apply={next=>{loadLayers(next,true);setBeforeRoll(layers)}}/>}
             <details className="variations">
               <summary>Seed variations</summary>
               {['all','distant','middle','foreground'].map(g=><button key={g} onClick={()=>{
-                const next=variantLayers(layers,1);
-                loadLayers(next.map((l,i)=>g==='all'||(l.depthGroup??'middle')===g?l:layers[i]),true);
+                loadLayers(variantLayers(layers,1,g),true);
                 setBeforeRoll(layers);
               }}>Reroll {g}</button>)}
-              <button disabled={!beforeRoll} onClick={()=>beforeRoll && loadLayers(beforeRoll,true)}>Undo reroll</button>
+              <button disabled={!beforeRoll} onClick={()=>beforeRoll && loadLayers(beforeRoll,true)}>Undo layout or reroll</button>
             </details>
             <LayerList
               layers={layers}

@@ -1,3 +1,4 @@
+import { arrange } from '../core/composition';
 /**
  * Batch seed export: deterministic seed variations of a layer stack.
  * Variation 0 is the authored preset verbatim; variation k re-seeds every
@@ -15,12 +16,13 @@ export function variantSeed(seed: number, k: number): number {
 }
 
 /** Clone the stack with every layer re-seeded for variation k. */
-export function variantLayers(layers: Layer[], k: number): Layer[] {
-  return layers.map((l) => {
+export function variantLayers(layers: Layer[], k: number, group = 'all'): Layer[] {
+  const next = layers.map((l) => {
+    if (group !== 'all' && (l.depthGroup ?? 'middle') !== group) return l;
     const copy = structuredClone(l);
     if (l.fixedSeed) return copy;
-    let salt=0;
-    if(l.sourceId) for(const ch of l.sourceId) salt=Math.imul(salt,31)+ch.charCodeAt(0);
+    let salt = 0;
+    if (l.sourceId) for (const ch of l.sourceId) salt = Math.imul(salt, 31) + ch.charCodeAt(0);
     copy.seed = variantSeed(k && salt ? l.seed ^ salt : l.seed, k);
     // points/billboards noise masks have their own seed; salt it so a layer
     // whose maskSeed happens to equal its seed still varies independently
@@ -29,6 +31,7 @@ export function variantLayers(layers: Layer[], k: number): Layer[] {
     }
     return copy;
   });
+  return k ? arrange(next, group) : next;
 }
 
 /** Seed record for one variation, for the batch manifest. */

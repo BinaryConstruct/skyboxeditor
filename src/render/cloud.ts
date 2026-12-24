@@ -9,7 +9,7 @@ import { applyBlend } from './blend';
 const march = `
 precision highp sampler3D;
 uniform sampler3D field,grain;
-uniform float erosion,roll;
+uniform float erosion,roll,tilt;
 uniform vec3 quiet;
 uniform vec2 limits;
 vec3 turbulence(vec3 p){
@@ -34,6 +34,7 @@ void main(){
   vec3 ray=normalize(vDir);
   float weight=limits.y>limits.x?1.-.98*smoothstep(limits.x,limits.y,dot(ray,quiet)):1.;
   ray.xy=mat2(cos(roll),-sin(roll),sin(roll),cos(roll))*ray.xy;
+  ray.yz=mat2(cos(tilt),-sin(tilt),sin(tilt),cos(tilt))*ray.yz;
   vec3 delta=turbulence(ray)*erosion;
   ray=normalize(ray+delta);
   float lace=texture(grain,ray*.65+delta).r*.5+texture(grain,ray*2.8).g*.18;
@@ -89,6 +90,7 @@ export function buildCloud(
     fragmentShader: march,
     side: T.BackSide,
     uniforms: {
+      tilt: { value: ((l.tilt ?? 0) * Math.PI) / 180 },
       roll: { value: ((l.roll ?? 0) * Math.PI) / 180 },
       quiet: { value: new T.Vector3(...direction(l)) },
       limits: { value: new T.Vector2(...cone(l)) },
