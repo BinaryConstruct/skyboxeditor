@@ -47,6 +47,8 @@ void main(){
   sky+=twilight*mix(vec3(.035,.026,.105),sunset*(.24+2.1*pow(mu,6.)),exp(-y*5.));
   float daylight=smoothstep(-.08,.065,h);
   sky+=warm*daylight*(.14*haze*pow(mu,8.)+.5*pow(mu,110.)+1.9*pow(mu,1500.));
+  // Aerial haze scatters daylight, but the ridges occlude sky features.
+  vec3 fog=sky;
   float angle=length(d-solar);
   float aa=max(fwidth(angle)*.5,.0002);
   sky+=disk*warm*daylight*32.*(1.-smoothstep(.009-aa,.009+aa,angle));
@@ -70,7 +72,6 @@ void main(){
   vec2 bearing=d.xz/max(.0001,length(d.xz));
   vec3 ridge=vec3(bearing*6.,seed);
   vec3 land=ground*(.009+day*.45+twilight*.075);
-  vec3 fog=sky;
   for(int j=0;j<3;j++){
     float i=float(j);
     float line=terrain*(.28-i*.055)*max(0.,fbm(ridge+17.*i)-.29)-.012*i;
