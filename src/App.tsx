@@ -88,6 +88,9 @@ export default function App() {
 
     const scene = new PreviewScene(canvas);
     sceneRef.current = scene;
+    if (import.meta.env.MODE === 'verification') {
+      Object.assign(window, { sky: scene, stack: () => layersRef.current });
+    }
 
     // viewport drag-to-place: commit the final lon/lat into layer state
     scene.onLayerPlaced = (index, dirLonDeg, dirLatDeg) => {
