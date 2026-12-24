@@ -81,6 +81,25 @@ try {
       });
     };
     const overlap = await run([quad('red'), quad('blue')]);
+    // Simulate a cancel click posted during the first raw face.
+    const renderer = sky.renderer;
+    const render = renderer.render;
+    let faces = 0,
+      interrupted = false;
+    renderer.render = function (scene, camera) {
+      const target = this.getRenderTarget();
+      if (target?.isWebGLCubeRenderTarget && target.width === 128 && target.depthBuffer) {
+        if (++faces === 1) setTimeout(() => signal.abort(), 0);
+      }
+      return render.call(this, scene, camera);
+    };
+    try {
+      await run([mix]);
+    } catch (e) {
+      interrupted = e.name === 'AbortError';
+    } finally {
+      renderer.render = render;
+    }
     signal.abort();
     let cancelled = false;
     try {
@@ -88,7 +107,13 @@ try {
     } catch (e) {
       cancelled = e.name === 'AbortError';
     }
+    const recovered = new Uint8Array(
+      await (
+        await environmentPackage(sky, [mix], 128, 2, new AbortController().signal, () => {})
+      ).arrayBuffer(),
+    );
     return {
+      recovered: recovered.length === a.length && recovered.every((v, i) => a[i] === v),
       overlap: Array.from(overlap),
       bytes: Array.from(all),
       lens: Array.from(lens),
@@ -97,6 +122,8 @@ try {
       count: opened.layers.length,
       same: a.length === b.length && a.every((v, i) => v === b[i]),
       cancelled,
+      faces,
+      interrupted,
     };
   });
   const files = unzipSync(Uint8Array.from(result.bytes));
@@ -125,6 +152,8 @@ try {
   // Filtering two coincident alpha ramps after blending differs from blending
   // filtered ramps by the variance of alpha, bounded by range^2 / 4.
   assert(covered > 20 && interior < 0.003 && peak < 0.064 && mean < 0.0001);
+  console.log('Cancelled after faces', result.faces, result.interrupted);
+  assert(result.recovered && result.interrupted && result.faces === 1);
   assert(result.same && result.cancelled && result.missing);
   const lens = JSON.parse(
     new TextDecoder().decode(unzipSync(Uint8Array.from(result.lens))['environment.json']),

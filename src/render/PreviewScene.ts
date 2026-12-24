@@ -1356,6 +1356,7 @@ export class PreviewScene {
     finish = false,
     pass:'both'|'transmission'|'emission'='both',
     white=false,
+    signal?: AbortSignal,
   ): Promise<{
     faces: Float32Array[];
     displayPixels?: Float32Array;
@@ -1391,10 +1392,12 @@ export class PreviewScene {
     let displayPixels: Float32Array | undefined;
     let eqRt: THREE.WebGLRenderTarget | undefined;
     try {
+    signal?.throwIfAborted();
     for(const layer of exportLayers) objs.push(this.buildLayer(layer,objs.length,true,pass));
     // wait for async layer content (star catalog) and texture callbacks
     await Promise.all(objs.map((o) => o.ready ?? Promise.resolve()));
     await new Promise((r) => setTimeout(r, 0));
+    signal?.throwIfAborted();
 
     const bakeScene = new THREE.Scene();
     bakeScene.background = new THREE.Color(0);
@@ -1420,7 +1423,33 @@ export class PreviewScene {
       type: THREE.HalfFloatType,
     });
     const cam = new THREE.CubeCamera(0.1, SKY_RADIUS * 4, rt);
-    cam.update(this.renderer, bakeScene);
+    if (!signal) {
+      cam.update(this.renderer, bakeScene);
+    } else {
+      // The package can be cancelled between faces. Restore renderer state
+      // before yielding so the live preview never draws into the export.
+      const r = this.renderer;
+      cam.coordinateSystem = r.coordinateSystem;
+      cam.updateCoordinateSystem();
+      cam.updateMatrixWorld();
+      for (let face = 0; face < 6; face++) {
+        signal.throwIfAborted();
+        const target = r.getRenderTarget();
+        const active = r.getActiveCubeFace();
+        const mip = r.getActiveMipmapLevel();
+        const xr = r.xr.enabled;
+        try {
+          r.xr.enabled = false;
+          r.setRenderTarget(rt, face);
+          r.render(bakeScene, cam.children[face] as THREE.Camera);
+        } finally {
+          r.setRenderTarget(target, active, mip);
+          r.xr.enabled = xr;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+      signal.throwIfAborted();
+    }
 
     const settings = finish && (wantFaces || wantEquirect) && layers.find(l => l.exposure !== undefined);
     if (settings) graded = displayCube(this.renderer,rt,settings);

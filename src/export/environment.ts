@@ -92,7 +92,7 @@ export async function environmentPackage(
     ) => {
       await new Promise((r) => setTimeout(r, 0));
       signal.throwIfAborted();
-      const result = await scene.bakeExport(group, size, true, false, false, finish, pass, white);
+      const result = await scene.bakeExport(group, size, true, false, false, finish, pass, white, signal);
       return { pixels: result.equirect!.data, display: result.displayPixels };
     };
     progress(k + 1 + '/' + count + ' reference');
