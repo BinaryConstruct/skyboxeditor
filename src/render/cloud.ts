@@ -1,3 +1,4 @@
+import {direction,cone} from '../core/composition';
 import { MsvcRng } from '../core/rng';
 import * as T from 'three';
 import type { VolumetricLayer } from '../core/layers';
@@ -8,7 +9,9 @@ import { applyBlend } from './blend';
 const march = `
 precision highp sampler3D;
 uniform sampler3D field,grain;
-uniform float erosion;
+uniform float erosion,roll;
+uniform vec3 quiet;
+uniform vec2 limits;
 vec3 turbulence(vec3 p){
   vec3 q=p*.14;
   vec3 offset=vec3(0.);
@@ -29,6 +32,8 @@ in vec3 vDir;
 out vec4 fragColor;
 void main(){
   vec3 ray=normalize(vDir);
+  float weight=limits.y>limits.x?1.-.98*smoothstep(limits.x,limits.y,dot(ray,quiet)):1.;
+  ray.xy=mat2(cos(roll),-sin(roll),sin(roll),cos(roll))*ray.xy;
   vec3 delta=turbulence(ray)*erosion;
   ray=normalize(ray+delta);
   float lace=texture(grain,ray*.65+delta).r*.5+texture(grain,ray*2.8).g*.18;
@@ -38,7 +43,7 @@ void main(){
     vec3 p=ray*(.24+(float(i)+.5)*dt);
     vec2 cell=texture(field,.5+.5*p).rg;
     if(cell.x<.001) continue;
-    float column=max(0.,cell.x*(1.+(lace-.35)*erosion*2.)-.035*erosion)*density*dt;
+    float column=max(0.,cell.x*(1.+(lace-.35)*erosion*2.)-.035*erosion)*density*dt*weight;
     vec3 tau=column*absorption*vec3(.72,1.,1.44);
     vec3 t=exp(-tau);
     if(!dust){
@@ -69,7 +74,8 @@ export function buildCloud(renderer:T.WebGLRenderer,l:VolumetricLayer,index:numb
   const color=(c:typeof l.innerColor)=>new T.Vector3(c.r,c.g,c.b);
   const shader=new T.ShaderMaterial({
     glslVersion:T.GLSL3,vertexShader:SKY_VERT,fragmentShader:march,side:T.BackSide,
-    uniforms:{grain:{value:grain},erosion:{value:l.erosion??.7},field:{value:field},steps:{value:Math.max(8,Math.min(final?96:32,l.steps))},
+    uniforms:{roll:{value:(l.roll??0)*Math.PI/180},quiet:{value:new T.Vector3(...direction(l))},
+      limits:{value:new T.Vector2(...cone(l))},grain:{value:grain},erosion:{value:l.erosion??.7},field:{value:field},steps:{value:Math.max(8,Math.min(final?96:32,l.steps))},
       density:{value:l.density},absorption:{value:l.absorption},power:{value:(l.emission??1)*(l.hdrMultiplier??1)},
       rim:{value:color(l.outerColor)},core:{value:color(l.innerColor)},dust:{value:false}},
   });

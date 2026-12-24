@@ -1,3 +1,4 @@
+import {compose} from './composition';
 /**
  * Point-star generation, ported from SpacescapeLayerPoints::build().
  * Deterministic per seed via the MSVC LCG. (The masked variant depends on
@@ -108,6 +109,7 @@ export function generatePoints(params: PointsLayer): PointStars {
       positions.set([x/len,y/len,z/len],i*3);
     }
   }
+  compose(params,positions,colors);
   return { positions, colors };
 }
 
@@ -175,5 +177,6 @@ export function generatePointsMasked(params: PointsLayer, mask: CubeMask): Point
     colors[i * 4 + 3] = f(lerpChannel(nearColor.a, farColor.a, dist) * hdrMult);
   });
 
+  compose(params,positions,colors);
   return { positions, colors };
 }

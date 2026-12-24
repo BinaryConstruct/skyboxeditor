@@ -18,7 +18,10 @@ export function variantSeed(seed: number, k: number): number {
 export function variantLayers(layers: Layer[], k: number): Layer[] {
   return layers.map((l) => {
     const copy = structuredClone(l);
-    copy.seed = variantSeed(l.seed, k);
+    if (l.fixedSeed) return copy;
+    let salt=0;
+    if(l.sourceId) for(const ch of l.sourceId) salt=Math.imul(salt,31)+ch.charCodeAt(0);
+    copy.seed = variantSeed(k && salt ? l.seed ^ salt : l.seed, k);
     // points/billboards noise masks have their own seed; salt it so a layer
     // whose maskSeed happens to equal its seed still varies independently
     if (k > 0 && 'maskSeed' in copy) {

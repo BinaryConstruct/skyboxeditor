@@ -39,6 +39,10 @@ export interface RampStop {
 }
 
 export interface LayerCommon {
+  roll?: number;
+  quietLon?: number;
+  quietLat?: number;
+  quietRadius?: number;
   sourceId?: string;
   fixedSeed?: boolean;
   depthGroup?: string;

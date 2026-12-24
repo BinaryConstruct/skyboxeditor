@@ -218,6 +218,18 @@
               "visible": {
                 "type": "boolean"
               },
+              "roll": {
+                "type": "number"
+              },
+              "quietLon": {
+                "type": "number"
+              },
+              "quietLat": {
+                "type": "number"
+              },
+              "quietRadius": {
+                "type": "number"
+              },
               "sourceId": {
                 "type": "string"
               },
@@ -456,6 +468,18 @@
               },
               "visible": {
                 "type": "boolean"
+              },
+              "roll": {
+                "type": "number"
+              },
+              "quietLon": {
+                "type": "number"
+              },
+              "quietLat": {
+                "type": "number"
+              },
+              "quietRadius": {
+                "type": "number"
               },
               "sourceId": {
                 "type": "string"
@@ -741,6 +765,18 @@
               "visible": {
                 "type": "boolean"
               },
+              "roll": {
+                "type": "number"
+              },
+              "quietLon": {
+                "type": "number"
+              },
+              "quietLat": {
+                "type": "number"
+              },
+              "quietRadius": {
+                "type": "number"
+              },
               "sourceId": {
                 "type": "string"
               },
@@ -994,6 +1030,18 @@
               "visible": {
                 "type": "boolean"
               },
+              "roll": {
+                "type": "number"
+              },
+              "quietLon": {
+                "type": "number"
+              },
+              "quietLat": {
+                "type": "number"
+              },
+              "quietRadius": {
+                "type": "number"
+              },
               "sourceId": {
                 "type": "string"
               },
@@ -1177,6 +1225,18 @@
               "visible": {
                 "type": "boolean"
               },
+              "roll": {
+                "type": "number"
+              },
+              "quietLon": {
+                "type": "number"
+              },
+              "quietLat": {
+                "type": "number"
+              },
+              "quietRadius": {
+                "type": "number"
+              },
               "sourceId": {
                 "type": "string"
               },
@@ -1317,6 +1377,18 @@
               },
               "visible": {
                 "type": "boolean"
+              },
+              "roll": {
+                "type": "number"
+              },
+              "quietLon": {
+                "type": "number"
+              },
+              "quietLat": {
+                "type": "number"
+              },
+              "quietRadius": {
+                "type": "number"
               },
               "sourceId": {
                 "type": "string"
@@ -1573,6 +1645,18 @@
               "visible": {
                 "type": "boolean"
               },
+              "roll": {
+                "type": "number"
+              },
+              "quietLon": {
+                "type": "number"
+              },
+              "quietLat": {
+                "type": "number"
+              },
+              "quietRadius": {
+                "type": "number"
+              },
               "sourceId": {
                 "type": "string"
               },
@@ -1716,6 +1800,18 @@
               "visible": {
                 "type": "boolean"
               },
+              "roll": {
+                "type": "number"
+              },
+              "quietLon": {
+                "type": "number"
+              },
+              "quietLat": {
+                "type": "number"
+              },
+              "quietRadius": {
+                "type": "number"
+              },
               "sourceId": {
                 "type": "string"
               },
@@ -1826,6 +1922,18 @@
               },
               "visible": {
                 "type": "boolean"
+              },
+              "roll": {
+                "type": "number"
+              },
+              "quietLon": {
+                "type": "number"
+              },
+              "quietLat": {
+                "type": "number"
+              },
+              "quietRadius": {
+                "type": "number"
               },
               "sourceId": {
                 "type": "string"

@@ -64,6 +64,18 @@ export function Inspector({ layer, userSprites = [], onChange }: InspectorProps)
         <SeedField label="Seed" value={layer.seed} onChange={(seed) => set({ seed })} />
       </Group>
 
+      <details>
+        <summary>Composition and display</summary>
+        <Group title="Composition">
+          <CheckField label="Keep seed" value={!!layer.fixedSeed} onChange={fixedSeed=>set({fixedSeed})} />
+          <SelectField label="Depth group" value={layer.depthGroup??'middle'} options={['distant','middle','foreground'].map(value=>({value,label:value}))} onChange={depthGroup=>set({depthGroup})} />
+          {(layer.type==='points'||layer.type==='volumetric'&&layer.sculpted) && <>
+            <SliderField label="Roll °" value={layer.roll??0} min={-180} max={180} onChange={roll=>set({roll})} />
+            <SliderField label="Quiet radius °" value={layer.quietRadius??0} min={0} max={170} onChange={quietRadius=>set({quietRadius})} />
+            <SliderField label="Quiet longitude °" value={layer.quietLon??0} min={-180} max={180} onChange={quietLon=>set({quietLon})} />
+            <SliderField label="Quiet latitude °" value={layer.quietLat??0} min={-90} max={90} onChange={quietLat=>set({quietLat})} />
+          </>}
+        </Group>
       <Group title="Environment">
         <CheckField label="AgX (first visible enabled layer sets sky)" value={layer.exposure !== undefined} onChange={(on) => set({ exposure:on?0:undefined })} />
         {layer.exposure !== undefined && <>
@@ -73,6 +85,7 @@ export function Inspector({ layer, userSprites = [], onChange }: InspectorProps)
         </>}
         <CheckField label="Include in lighting" value={layer.lighting!==false} onChange={(lighting)=>set({lighting})} />
       </Group>
+      </details>
       {layer.type === 'noise' && <NoiseControls layer={layer} set={set} />}
       {layer.type === 'points' && <PointsControls layer={layer} set={set} />}
       {layer.type === 'billboards' && (

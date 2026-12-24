@@ -1,3 +1,4 @@
+import {uniqueId} from './core/composition';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import './App.css';
 import { addSpriteAsset, clearSpriteAssets, listSpriteAssets } from './assets/spriteStore';
@@ -54,6 +55,7 @@ export default function App() {
   );
   const [presetName, setPresetName] = useState(initialPreset);
   const [sceneLocked, setSceneLocked] = useState(false);
+  const [beforeRoll, setBeforeRoll] = useState<Layer[] | null>(null);
   const [layers, setLayers] = useState<Layer[]>([]);
   const [selected, setSelected] = useState(0);
   const [grid, setGrid] = useState(false);
@@ -101,6 +103,7 @@ export default function App() {
       // pre-drag coordinates — the drag result supersedes it
       dirtyRef.current.delete(index);
       setLayers((prev) => prev.map((l, i) => (i === index ? next : l)));
+      setBeforeRoll(null);
       setSelected(index);
       scene.updateLayer(index, next);
     };
@@ -127,6 +130,7 @@ export default function App() {
   /** Replace the whole stack (preset load, file open, structural edits). */
   const loadLayers = (next: Layer[], keepSelection = false) => {
     dirtyRef.current.clear();
+    setBeforeRoll(null);
     setLayers(next);
     if (!keepSelection) setSelected(0);
     else setSelected((s) => Math.min(s, Math.max(0, next.length - 1)));
@@ -192,6 +196,7 @@ export default function App() {
   /** Param edit: update state now, rebuild dirty layers debounced. */
   const updateLayer = (index: number, layer: Layer) => {
     setLayers((prev) => prev.map((l, i) => (i === index ? layer : l)));
+    setBeforeRoll(null);
     dirtyRef.current.set(index, layer);
     if (flushTimer.current) clearTimeout(flushTimer.current);
     flushTimer.current = setTimeout(() => {
@@ -208,6 +213,7 @@ export default function App() {
     const show = layer.visible === false;
     const next = { ...layer, visible: show ? undefined : false } as Layer;
     setLayers((prev) => prev.map((l, i) => (i === index ? next : l)));
+    setBeforeRoll(null);
     // a pending debounced edit must not resurrect the pre-toggle flag
     if (dirtyRef.current.has(index)) dirtyRef.current.set(index, next);
     sceneRef.current?.setLayerVisible(index, show);
@@ -224,6 +230,7 @@ export default function App() {
 
   const duplicateLayer = (index: number) => {
     const copy = structuredClone(layers[index]);
+    if (copy.sourceId) copy.sourceId = uniqueId(layers,copy.type);
     copy.name = `${copy.name} copy`;
     const next = [...layers.slice(0, index + 1), copy, ...layers.slice(index + 1)];
     loadLayers(next, true);
@@ -746,6 +753,15 @@ export default function App() {
               </select>
             </label>
 
+            <details className="variations">
+              <summary>Seed variations</summary>
+              {['all','distant','middle','foreground'].map(g=><button key={g} onClick={()=>{
+                const next=variantLayers(layers,1);
+                loadLayers(next.map((l,i)=>g==='all'||(l.depthGroup??'middle')===g?l:layers[i]),true);
+                setBeforeRoll(layers);
+              }}>Reroll {g}</button>)}
+              <button disabled={!beforeRoll} onClick={()=>beforeRoll && loadLayers(beforeRoll,true)}>Undo reroll</button>
+            </details>
             <LayerList
               layers={layers}
               selected={selected}

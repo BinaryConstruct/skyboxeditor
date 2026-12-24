@@ -68,6 +68,7 @@ const extensions: Partial<Record<LayerType, Record<string, FieldKind>>> = {
   points: { stellar: 'bool', clusters: 'real', halo: 'real', spikes: 'real' },
 };
 const environmentFields: Record<string, FieldKind> = {
+  roll:'real', quietLon:'real', quietLat:'real', quietRadius:'real',
   sourceId: 'string', fixedSeed: 'bool', depthGroup: 'string', delivery: 'string',
   lighting: 'bool', exposure: 'real', bloom: 'real', warmth: 'real',
 };
