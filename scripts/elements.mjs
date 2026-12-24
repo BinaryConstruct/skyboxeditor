@@ -42,11 +42,15 @@ try {
       sprite,
       mix,
       mask,
+      as('sprite', {texture:'proc:dust-blob',sourceBlendFactor:'zero',destBlendFactor:'one_minus_src_alpha',delivery:'both'}),
       { ...sprite, texture: 'user:unused', delivery: 'omit' },
     ]);
     const opened = openProjectBundle(all);
     const a = await run([mix], 2),
       b = await run([mix], 2);
+    const lens=await run([mix,as('blackhole',{apparentSize:.1})]);
+    let missing=false;
+    try{await run([{...sprite,texture:'user:missing.png'}]);}catch(e){missing=e.message.includes('Missing');}
     signal.abort();
     let cancelled = false;
     try {
@@ -55,7 +59,7 @@ try {
       cancelled = e.name === 'AbortError';
     }
     return {
-      bytes: Array.from(all),
+      bytes: Array.from(all), lens:Array.from(lens), missing,
       assets: opened.assets.map((a) => [a.fileName, a.occludes]),
       count: opened.layers.length,
       same: a.length === b.length && a.every((v, i) => v === b[i]),
@@ -63,12 +67,16 @@ try {
     };
   });
   const files = unzipSync(Uint8Array.from(result.bytes));
-  assert(result.same && result.cancelled);
+  assert(result.same && result.cancelled && result.missing);
+  const lens = JSON.parse(new TextDecoder().decode(unzipSync(Uint8Array.from(result.lens))['environment.json']));
+  assert.deepEqual(lens.recipe.map(p=>p.active),['bake']);
   assert.deepEqual(result.assets, [['test.png', true]]);
-  assert.equal(result.count, 4);
+  assert.equal(result.count, 5);
   const decode = (name) => new EXRLoader().setDataType(FloatType).parse(files[name].slice().buffer).data;
   assert(decode('part-001-through.exr').some((v) => v < 0.98));
   assert(decode('part-004-through.exr')[0] < -0.99);
+  assert(decode('part-005-through.exr').some(v=>v<.5));
+  writeFileSync('samples/dust.png',files['part-005.png']);
   const light = Array.from(decode('part-001-local.exr'));
   const png = await p.evaluate((data) => {
     const c = document.createElement('canvas');

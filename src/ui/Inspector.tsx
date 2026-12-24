@@ -741,12 +741,19 @@ function BlackHoleControls({ layer, set }: { layer: BlackHoleLayer; set: Setter 
 function SpriteControls({ layer, set, userSprites }: { layer: SpriteLayer; set: Setter; userSprites: string[] }) {
   const textureOptions = [
     ...FLARE_OPTIONS,
+    { value: 'proc:dust-blob', label: 'Dust mask' },
     ...userSprites.map((id) => ({ value: id, label: `⬆ ${id.replace(/^user:/, '')}` })),
   ];
   return (
     <>
       <Group title="Sprite">
-        <SelectField label="Texture" value={layer.texture} options={textureOptions} onChange={(texture) => set({ texture })} />
+        <SelectField label="Texture" value={layer.texture} options={textureOptions} onChange={(texture) => {
+          if (texture === 'proc:dust-blob') {
+            set({ texture, sourceBlendFactor: 'zero', destBlendFactor: 'one_minus_src_alpha' });
+          } else if (layer.texture === 'proc:dust-blob' && layer.sourceBlendFactor === 'zero') {
+            set({ texture, sourceBlendFactor: 'one', destBlendFactor: 'one' });
+          } else set({ texture });
+        }} />
       </Group>
       <Group title="Placement">
         <SliderField label="Longitude°" value={layer.dirLonDeg} min={-180} max={180} onChange={(dirLonDeg) => set({ dirLonDeg })} />

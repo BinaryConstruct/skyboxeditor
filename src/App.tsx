@@ -165,8 +165,12 @@ export default function App() {
     const scene = sceneRef.current;
     const sprite = defaultLayer('sprite', baseName) as Extract<Layer, { type: 'sprite' }>;
     sprite.texture = textureId;
+    if (layersRef.current.some(l => l.sourceId)) sprite.sourceId = uniqueId(layersRef.current, 'sprite');
     // solid bodies (planet/sun bakes carry disc alpha) occlude the sky
-    if (occludes) {
+    if (textureId === 'proc:dust-blob') {
+      sprite.sourceBlendFactor = 'zero';
+      sprite.destBlendFactor = 'one_minus_src_alpha';
+    } else if (occludes) {
       sprite.sourceBlendFactor = 'one';
       sprite.destBlendFactor = 'one_minus_src_alpha';
     }
@@ -259,6 +263,7 @@ export default function App() {
       sprite: 'New Sprite',
     };
     const layer = defaultLayer(type, names[type]);
+    if (layers.some(l => l.sourceId)) layer.sourceId = uniqueId(layers, type);
     const next = [...layers, layer];
     loadLayers(next, true);
     setSelected(next.length - 1);
