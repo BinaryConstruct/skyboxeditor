@@ -1422,7 +1422,7 @@ export class PreviewScene {
     const cam = new THREE.CubeCamera(0.1, SKY_RADIUS * 4, rt);
     cam.update(this.renderer, bakeScene);
 
-    const settings = finish && layers.find(l => l.exposure !== undefined);
+    const settings = finish && (wantFaces || wantEquirect) && layers.find(l => l.exposure !== undefined);
     if (settings) graded = displayCube(this.renderer,rt,settings);
     const faces: Float32Array[] = [];
     if (wantFaces) {

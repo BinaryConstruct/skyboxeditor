@@ -1,4 +1,4 @@
-import {direction,cone} from '../core/composition';
+import { direction, cone } from '../core/composition';
 import { MsvcRng } from '../core/rng';
 import * as T from 'three';
 import type { VolumetricLayer } from '../core/layers';
@@ -57,49 +57,85 @@ void main(){
   fragColor=vec4(dust?through:light,1.);
 }`;
 
-export function buildCloud(renderer:T.WebGLRenderer,l:VolumetricLayer,index:number,radius:number,
-  pass:'both'|'emission'|'transmission'='both',final=false){
-  const field=new T.Data3DTexture(litGrid(l),GRID,GRID,GRID);
-  field.format=T.RGFormat;
-  field.minFilter=field.magFilter=T.LinearFilter;
-  field.needsUpdate=true;
-  const rng=new MsvcRng(l.seed+131);
-  const grain=new T.Data3DTexture(Uint8Array.from({length:32**3*4},()=>rng.unit()*255),32,32,32);
-  grain.wrapS=grain.wrapT=grain.wrapR=T.RepeatWrapping;
-  grain.minFilter=grain.magFilter=T.LinearFilter;
-  grain.needsUpdate=true;
-  const group=new T.Group();
-  const scene=new T.Scene();
-  const geo=new T.BoxGeometry(2,2,2);
-  const color=(c:typeof l.innerColor)=>new T.Vector3(c.r,c.g,c.b);
-  const shader=new T.ShaderMaterial({
-    glslVersion:T.GLSL3,vertexShader:SKY_VERT,fragmentShader:march,side:T.BackSide,
-    uniforms:{roll:{value:(l.roll??0)*Math.PI/180},quiet:{value:new T.Vector3(...direction(l))},
-      limits:{value:new T.Vector2(...cone(l))},grain:{value:grain},erosion:{value:l.erosion??.7},field:{value:field},steps:{value:Math.max(8,Math.min(final?96:32,l.steps))},
-      density:{value:l.density},absorption:{value:l.absorption},power:{value:(l.emission??1)*(l.hdrMultiplier??1)},
-      rim:{value:color(l.outerColor)},core:{value:color(l.innerColor)},dust:{value:false}},
+export function buildCloud(
+  renderer: T.WebGLRenderer,
+  l: VolumetricLayer,
+  index: number,
+  radius: number,
+  pass: 'both' | 'emission' | 'transmission' = 'both',
+  final = false,
+) {
+  const field = new T.Data3DTexture(litGrid(l), GRID, GRID, GRID);
+  field.format = T.RGFormat;
+  field.minFilter = field.magFilter = T.LinearFilter;
+  field.needsUpdate = true;
+  const rng = new MsvcRng(l.seed + 131);
+  const grain = new T.Data3DTexture(
+    Uint8Array.from({ length: 32 ** 3 * 4 }, () => rng.unit() * 255),
+    32,
+    32,
+    32,
+  );
+  grain.wrapS = grain.wrapT = grain.wrapR = T.RepeatWrapping;
+  grain.minFilter = grain.magFilter = T.LinearFilter;
+  grain.needsUpdate = true;
+  const group = new T.Group();
+  const scene = new T.Scene();
+  const geo = new T.BoxGeometry(2, 2, 2);
+  const color = (c: typeof l.innerColor) => new T.Vector3(c.r, c.g, c.b);
+  const shader = new T.ShaderMaterial({
+    glslVersion: T.GLSL3,
+    vertexShader: SKY_VERT,
+    fragmentShader: march,
+    side: T.BackSide,
+    uniforms: {
+      roll: { value: ((l.roll ?? 0) * Math.PI) / 180 },
+      quiet: { value: new T.Vector3(...direction(l)) },
+      limits: { value: new T.Vector2(...cone(l)) },
+      grain: { value: grain },
+      erosion: { value: l.erosion ?? 0.7 },
+      field: { value: field },
+      steps: { value: Math.max(8, Math.min(final ? 96 : 32, l.steps)) },
+      density: { value: l.density },
+      absorption: { value: l.absorption },
+      power: { value: (l.emission ?? 1) * (l.hdrMultiplier ?? 1) },
+      rim: { value: color(l.outerColor) },
+      core: { value: color(l.innerColor) },
+      dust: { value: false },
+    },
   });
-  scene.add(new T.Mesh(geo,shader));
-  const resources:{dispose():void}[]=[geo];
-  const dispose=()=>resources.forEach(r=>r.dispose());
+  scene.add(new T.Mesh(geo, shader));
+  const resources: { dispose(): void }[] = [geo];
+  const dispose = () => resources.forEach((r) => r.dispose());
   try {
-    for(const dust of [true,false]){
-      if(dust?pass==='emission':pass==='transmission') continue;
-      const size=Math.max(8,Math.min(final?2048:512,l.previewTextureSize));
-      const cube=new T.WebGLCubeRenderTarget(size,{type:T.HalfFloatType,depthBuffer:false});
+    for (const dust of [true, false]) {
+      if (dust ? pass === 'emission' : pass === 'transmission') continue;
+      const size = Math.max(8, Math.min(final ? 2048 : 512, l.previewTextureSize));
+      const cube = new T.WebGLCubeRenderTarget(size, { type: T.HalfFloatType, depthBuffer: false });
       resources.push(cube);
-      shader.uniforms.dust.value=dust;
-      new T.CubeCamera(.1,4,cube).update(renderer,scene);
-      const m=new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:SKY_VERT,fragmentShader:SKY_FRAG,
-        side:T.BackSide,uniforms:{cubeMap:{value:cube.texture}}});
+      shader.uniforms.dust.value = dust;
+      new T.CubeCamera(0.1, 4, cube).update(renderer, scene);
+      const m = new T.ShaderMaterial({
+        glslVersion: T.GLSL3,
+        vertexShader: SKY_VERT,
+        fragmentShader: SKY_FRAG,
+        side: T.BackSide,
+        uniforms: { cubeMap: { value: cube.texture } },
+      });
       resources.push(m);
-      applyBlend(m,dust&&pass==='both'?'zero':'one',dust&&pass==='both'?'src_colour':'one');
-      const mesh=new T.Mesh(geo,m);
+      applyBlend(m, dust && pass === 'both' ? 'zero' : 'one', dust && pass === 'both' ? 'src_colour' : 'one');
+      const mesh = new T.Mesh(geo, m);
       mesh.scale.setScalar(radius);
-      mesh.renderOrder=index+(dust?0:.001);
+      mesh.renderOrder = index + (dust ? 0 : 0.001);
       group.add(mesh);
     }
-    return {group,dispose};
-  } catch(e){dispose();throw e;}
-  finally {grain.dispose();field.dispose();shader.dispose();}
+    return { group, dispose };
+  } catch (e) {
+    dispose();
+    throw e;
+  } finally {
+    grain.dispose();
+    field.dispose();
+    shader.dispose();
+  }
 }

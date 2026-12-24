@@ -1,5 +1,5 @@
 import {environmentPackage} from './export/environment';
-import {choices,delivery,estimateMiB} from './export/plan';
+import {choices,delivery,packageSummary} from './export/plan';
 import {uniqueId} from './core/composition';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import './App.css';
@@ -472,6 +472,7 @@ export default function App() {
     }
   };
 
+  const summary = packageMode ? packageSummary(layers,exportSize,exportBatch,volumes) : undefined;
   const runExport = async () => {
     const scene = sceneRef.current;
     if (!scene || exporting) return;
@@ -698,18 +699,22 @@ export default function App() {
             </div>
             <label><input type="checkbox" disabled={exporting} checked={packageMode} onChange={e=>setPackageMode(e.target.checked)} /> Environment package</label>
             {packageMode ? <>
-              <small>Linear EXR layers, lighting, reference, display PNG and import recipe. Both uses the texture and includes a sky layer as an alternative.</small>
+              <small>Linear EXR layers, lighting, reference, display PNG and import recipe. Choose Both to use a texture and keep an aligned alternative.</small>
               {layers.some(l=>l.visible!==false&&l.delivery!=='omit'&&(l.type==='blackhole'||l.destBlendFactor.includes('dest_colour'))) &&
                 <small>Layers through the last lens or background-dependent blend bake together. Omitted layers stay out.</small>}
               {layers.map((l,i)=>l.visible!==false&&<label className="field-row" key={i}>
                 {l.name}
                 <select disabled={exporting} value={delivery(l)} onChange={e=>updateLayer(i,{...l,delivery:e.target.value})}>
-                  {choices(l).map(value=><option key={value} value={value}>{value}</option>)}
+                  {choices(l).map(value=><option key={value} value={value}>{value[0].toUpperCase()+value.slice(1)}</option>)}
                 </select>
               </label>)}
               {layers.some(l=>l.type==='volumetric'&&l.sculpted&&l.visible!==false)&&
                 <label><input type="checkbox" disabled={exporting} checked={volumes} onChange={e=>setVolumes(e.target.checked)} /> Density slices · 64³ (experimental)</label>}
-              <small>Estimated {estimateMiB(layers,exportSize,exportBatch)} MiB · 480 MiB budget</small>
+              {summary?.error && <small role="alert">{summary.error}</small>}
+              {summary?.parts && <details>
+                <summary>View export order · about {summary.estimated} MiB</summary>
+                {summary.parts.map(p=><div key={p.label}>{p.label} · {p.names} ({p.mode})</div>)}
+              </details>}
             </> : <>
             <div className="field-row">
               <label>Cube faces (.zip)</label>
@@ -759,7 +764,7 @@ export default function App() {
             <button
               type="button"
               className="export-go"
-              disabled={exporting || (!packageMode && !exportFaces && !exportEquirect && !exportHdr && !exportExr)}
+              disabled={exporting || !!summary?.error || (!packageMode && !exportFaces && !exportEquirect && !exportHdr && !exportExr)}
               onClick={() => void runExport()}
             >
               {exporting
@@ -771,8 +776,7 @@ export default function App() {
             </button>
             {packageMode&&exporting&&<button onClick={()=>cancel.current?.abort()}>Cancel after current pass</button>}
             <p className="hint" style={{ margin: 0 }}>
-              Bakes visible layers at full resolution. The grid is never
-              included. Legacy .xml files can be opened but the native save is
+              The grid stays out of exports. Open legacy XML or save the project as
               a plain .zip bundle (json + sprites + preview).
             </p>
           </div>
