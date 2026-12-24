@@ -23,6 +23,8 @@ Enable **Stellar profile** on a point layer or **Sculpted gas** on a volumetric 
 
 [Export layers, movable textures, star catalogs, and density slices](Docs/Instructions/ENVIRONMENTS.md) to reconstruct a scene in a game engine.
 
+[Create a planetary sky or export a day and night cycle](Docs/Instructions/ENVIRONMENTS.md#export-a-day-and-night-cycle) with 14 HDR maps, sun directions, and a GLSL blending helper.
+
 ## Features
 
 - **Layer stack** composited with per-layer blend factors:

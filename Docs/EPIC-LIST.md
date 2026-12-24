@@ -3,8 +3,8 @@
 High-level goals, status, and current focus. Update whenever a goal is
 added, completed, blocked, materially descoped, or superseded.
 
-**Current focus:** E10 environment verification and E8 layer consolidation.
-[Environment verification and limitations](Research/2026-12-23-2343-environment-checks.md)
+**Current focus:** E8 layer consolidation.
+[Environment verification and limitations](Research/2026-12-24-0018-sky-authoring.md)
 
 ## Shipped
 
@@ -49,7 +49,9 @@ added, completed, blocked, materially descoped, or superseded.
 
 - **E10 — Procedural space environment authoring.** Implemented across phases 0–7.
   Galactic Frontier opens by default. The package supports aligned layers,
-  movable textures, catalogs, and experimental density slices. Godot import
+  movable textures, catalogs, and experimental 64³ or 128³ density and emission slices.
+  Scene composition aligns stars and gas and places landmarks. Four planetary
+  presets support a disk-free HDR day cycle and GLSL blending. Godot import
   and reflections verified. Native catalog and planet reconstruction passed.
   Unreal texture import passed. Scene rendering was excluded from verification.
   [PRD](Plans/2026-12-23-2219-prd-space-environments.md) ·

@@ -1,16 +1,16 @@
 ---
 task: Implement procedural space environment authoring
-status: verification
-progress: Godot handoff verified, 64³ density experimental, Unreal rendering excluded
+status: complete within requested scope
+progress: Godot handoff verified, 64³ and 128³ volumes experimental, Unreal rendering excluded
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # E10. Phased implementation plan
 
 [Product requirements](2026-12-23-2219-prd-space-environments.md) · [Roadmap](../EPIC-LIST.md) · [Verification instructions](../Instructions/VERIFICATION.md)
 
-See [verification results and limits](../Research/2026-12-23-2343-environment-checks.md). Checked tasks have implementation evidence. Unchecked tasks include partially verified requirements. Estimates are relative engineering effort. Large phases include graphics research or cross-application validation. Keep E8 as the current focus. Coordinate changes to shared generator parameters with [E8](2026-07-16-prd-layer-pcg-consolidation.md) and reuse its parameter definitions as they land.
+See [verification results and limits](../Research/2026-12-24-0018-sky-authoring.md). Checked tasks have implementation evidence. Unchecked tasks include partially verified requirements. Estimates are relative engineering effort. Large phases include graphics research or cross-application validation. Keep E8 as the current focus. Coordinate changes to shared generator parameters with [E8](2026-07-16-prd-layer-pcg-consolidation.md) and reuse its parameter definitions as they land.
 
 ## Delivery sequence
 
@@ -93,6 +93,12 @@ Release the starter scenes after phase 1. Phases 2 and 4 can proceed independent
 - [x] Measure file size, peak memory, and decode time before allowing larger grids. Add optional emission channels only after the density path passes. Keep the volume option off by default.
 
 **Gate.** Require correct bounds, slice order, density range, and visible parallax in the consumer. If the import or memory budget fails, keep the prototype experimental and publish the measured limitation. Leave the 2D package available.
+
+## Planetary skies and day cycles
+
+- [x] Add Earth daylight, sunset, desert and methane ocean presets with editable atmosphere, terrain, and solar controls.
+- [x] Keep static exports available and add a disk-free linear day cycle with time keys, solar direction and relative intensity.
+- [x] Verify the runtime shader against a linear crossfade of two exported maps.
 
 ## Verification and release policy
 

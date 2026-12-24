@@ -1,15 +1,30 @@
-# Author a space environment
+# Author space and planetary skies
 
 [Compare the presets](../images/environment-looks.png). Each row shows a panorama, a ship silhouette against the authored sky, two variations, and a grayscale crop.
 
+## Export a day and night cycle
+
+![Earth Sunset at 17:45, blended from two exported HDR maps](../images/earth-sunset-blend.png)
+
+1. Open `earth-coast`, `earth-sunset`, `ochre-dunes`, or `methane-sea`. To start from a noise layer, select **Planetary sky > Atmosphere**.
+2. Adjust **Local hour** from 0 to 24. Sunrise is at 6, noon at 12, and sunset at 18. Set the heading, cloud cover, haze, and ridge height. The horizon, surface, clouds, and stars are part of the distant sky. They stay fixed as the player moves.
+3. For a static sky, export at the selected hour. Clear **Draw sun disk** if the engine draws its own sun.
+4. For a dynamic sky, open **Export > Environment package**. Start at 512 pixels per face, choose **Layer** for the atmosphere, and enable **Day cycle**. Use source blend One and destination One or Zero. A background-dependent lens must appear below the atmosphere for separate export.
+5. Read `dayCycles` in `environment.json`. Each sky has 14 disk-free linear EXRs. The intervals are shorter near sunrise and sunset. Use the recorded hours, independent of filenames. Keep the current pair resident and preload the next map.
+6. Use `day-cycle.glsl` as a shader include. Supply a normalized world-space view ray, +Y up and −Z forward. Bind top-down textures with U repeat and V clamp. At 17:45 pass 17.75 and the interval (17.5, 18) to `sampleDayCycle`. The shader blends the two radiance maps equally. Between 20 and midnight use the hour 0 map as hour 24. Wrap the game clock modulo 24.
+7. Substitute the result for the sky layer. Preserve the other recipe entries. Apply exposure, grading and bloom once after compositing. Use `directionToSun(hour, headingDegrees)` to place a single disk. Negate the result for the direction light travels. Multiply your light intensity by `smoothstep(-0.005, 0.115, direction.y)`. The keyframes include the same relative intensity.
+8. Update the engine's reflection capture or blend prefiltered probes with the same time weight. The packaged `lighting.exr`, reference, and preview describe the selected hour. The cycle contains only the atmosphere layer.
+
+This is an artistic 24-hour model with a 55° peak sun angle. Clouds stay in place during transitions. Low-angle highlights and reflections can soften between frames. The shader helper needs an engine material and a game clock.
+
 ## Compose a scene
 
-1. Open Galactic Frontier. Select the distant field. Under **Composition and display**, adjust **Roll**. Set the gas and dust layers to the same roll to rotate the entire band.
-2. Set **Quiet radius** to 30° and aim the cone with longitude and latitude. Apply the same values to each generated field you want to dim. Placed objects keep their original brightness.
+1. Open Galactic Frontier. Under **Scene composition**, set **Plane roll**, **Plane tilt**, and the quiet cone. Select **Apply composition** to update unlocked point and sculpted gas layers. Then edit individual layers for exceptions.
+2. Select **Place unlocked landmarks on apply and reroll** to keep generated positions clear of the cone and other landmarks. The placement search tries up to 96 directions and uses the best clearance it finds. Crowded skies can still overlap. Keep important objects locked.
 3. Select a point layer. Enable **Stellar profile**. Choose blackbody color, set the temperature range, and increase magnitude power to favor dim stars. Use **Clusters** on unmasked populations. Adjust halo and spikes on the bright population.
-4. Select a volumetric layer. Enable **Sculpted gas**. Choose a shape. Set stretch and erosion, then move the embedded light with **Light X** and **Light Y**. Adjust shadow, emission, and absorption. Each layer has one emitter. Stack fields for additional illuminated regions.
+4. Select a volumetric layer. Enable **Sculpted gas**. Choose a shape. Set stretch and erosion, then position the key light with **Light X**, **Light Y**, and **Light Z**. Increase **Fill power** above zero for a second source. Set its coordinates independently. Both lights share the gas density and shadow setting.
 5. Put distant stars below the dust and foreground stars above it. Depth groups control variations. Layer order controls visibility.
-6. Enable **Keep seed** on a landmark. Lock its position separately in the layer list. Use **Seed variations** to reroll one group or the whole sky. **Undo reroll** restores the previous stack until another edit.
+6. Enable **Keep seed** on a landmark. Lock its position separately in the layer list. Use **Seed variations** to reroll one group or the whole sky. **Undo layout or reroll** restores the previous stack until another edit.
 7. Enable AgX on one visible layer. Adjust exposure, bloom, and warmth. The first enabled visible layer sets the display look. Turn off **Include in lighting** on objects that your game draws separately.
 8. Save a project ZIP. Use [scene v3](../../public/schema/scene.v3.schema.json) for environment settings. Assign unique `sourceId` values to scripted elements to retain their identity across edits. The editor still accepts v2 JSON and legacy XML.
 
@@ -48,6 +63,8 @@ The [import probe](../../scripts/import_probe.py) loaded the lighting EXR and lo
 
 ## Load experimental volumes
 
-Select **Layer** for sculpted gas. Enable **Density slices**. Load each numbered PNG as linear red-channel data. Flip rows to put +Y at the top of the field and increase Z in file order. Sample voxel centers in the cube from −1 to 1 at intervals of 1/32. Rotate about Z by the recorded roll. Apply your own world scale, extinction, and lighting. Replace the corresponding gas and transmission maps together to avoid double absorption.
+Select **Layer** for sculpted gas. Enable **Density slices** and choose 64³ or 128³. The larger field samples the procedural density at eight times as many cell centers. It can resolve different fine detail from the 64³ preview.
 
-The 64³ grid contains base density. Directional erosion, quiet regions, shadows, and display effects are separate render operations. A volume can differ from the finished sky when viewed from another position.
+Load numbered PNGs as linear red-channel data. Flip rows to put +Y at the top of the field and increase Z in file order. Sample voxel centers in the cube from −1 to 1 at intervals of `2 / grid size`. Apply `tiltDegrees` around X, then `rollDegrees` around Z. Choose your world scale. Replace the aligned gas and transmission together.
+
+Enable **RGB emission slices** to include one linear EXR per density slice. Match the same orientation and index. Each texel stores emitted light per local unit with density and both light contributions included. Integrate along the ray with RGB extinction equal to normalized density × density scale × absorption × (0.72, 1, 1.44). For custom lighting, use the density alone. Directional erosion and quiet regions are view treatments and can differ from the volume.
