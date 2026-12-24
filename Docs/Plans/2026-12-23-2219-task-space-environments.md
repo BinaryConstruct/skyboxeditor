@@ -1,7 +1,7 @@
 ---
 task: Implement procedural space environment authoring
 status: verification
-progress: implementation in all eight phases, partial acceptance
+progress: Godot handoff verified, 64³ density experimental, Unreal rendering excluded
 created: 2026-12-23
 updated: 2026-12-23
 ---
@@ -10,7 +10,7 @@ updated: 2026-12-23
 
 [Product requirements](2026-12-23-2219-prd-space-environments.md) · [Roadmap](../EPIC-LIST.md) · [Verification instructions](../Instructions/VERIFICATION.md)
 
-See [verification results and open checks](../Research/2026-12-23-2308-environment-verification.md). Checked tasks have implementation evidence. Unchecked tasks include partially verified requirements. Estimates are relative engineering effort. Large phases include graphics research or cross-application validation. Keep E8 as the current focus. Coordinate changes to shared generator parameters with [E8](2026-07-16-prd-layer-pcg-consolidation.md) and reuse its parameter definitions as they land.
+See [verification results and limits](../Research/2026-12-23-2343-environment-checks.md). Checked tasks have implementation evidence. Unchecked tasks include partially verified requirements. Estimates are relative engineering effort. Large phases include graphics research or cross-application validation. Keep E8 as the current focus. Coordinate changes to shared generator parameters with [E8](2026-07-16-prd-layer-pcg-consolidation.md) and reuse its parameter definitions as they land.
 
 ## Delivery sequence
 
@@ -39,7 +39,7 @@ Release the starter scenes after phase 1. Phases 2 and 4 can proceed independent
 ## Phase 1. Improve the star field first
 
 - [x] Extend `src/core/points.ts` and the point shaders in `src/render/noiseGlsl.ts` behind an opt-in profile. Reuse blackbody conversion and magnitude power. Sample clustered and sparse populations with separate seeds. Keep catalog values independent of optics.
-- [ ] Normalize point energy across pixel footprints. Compare subpixel filtering with supersampling at bake time. Drive small halos and rare spikes from brightness. Keep each optical contribution separately selectable. Preserve existing sprites and legacy RNG calls.
+- [x] Normalize point energy across pixel footprints. Compare subpixel filtering with supersampling at bake time. Drive small halos and rare spikes from brightness. Keep each optical contribution separately selectable. Preserve existing sprites and legacy RNG calls.
 - [x] Build early Deep Interstellar and Galactic Frontier scenes from existing gas layers. Compare at fixed exposure with the two baseline skies. Leave the current default intact.
 
 **Gate.** Compare catalog and rendered brightness distributions, integrated isolated-star energy at two resolutions, and camera sweeps for flicker. Toggle optics and confirm identical intrinsic data. Release the two scenes when the stars remain legible without repeated halos.
@@ -55,8 +55,8 @@ Release the starter scenes after phase 1. Phases 2 and 4 can proceed independent
 ## Phase 3. Build the nebula renderer in three increments
 
 - [x] **Shape.** Prototype a bounded density sampler in `noiseGlsl.ts`. Separate large cavities and shells, directional domain warping, ridges, and fine erosion. Anchor detail in 3D coordinates. Keep macrostructure stable when quality changes.
-- [ ] **Light.** Add embedded emitters and short light marches for shadows. Compare a cached lighting field with direct sampling. Integrate linear emission and RGB transmittance along the view ray. Preserve both outputs for phase 6. Use stronger blue attenuation for reddening.
-- [ ] **Cost.** Add preview and final sampling tiers, bounded light counts, early ray termination, and cancellable face or tile bakes. Cache unchanged density inputs. Estimate memory before allocation and dispose of intermediate targets.
+- [x] **Light.** Add embedded emitters and short light marches for shadows. Compare a cached lighting field with direct sampling. Integrate linear emission and RGB transmittance along the view ray. Preserve both outputs for phase 6. Use stronger blue attenuation for reddening.
+- [x] **Cost.** Add preview and final sampling tiers, bounded light counts, early ray termination, and cancellable face or tile bakes. Cache unchanged density inputs. Estimate memory before allocation and dispose of intermediate targets.
 
 **Gate.** Render the same pillar with illumination from opposite sides. Verify unchanged density, reversed edge lighting, and occlusion of background stars only. Test empty, uniform, and opaque volumes against analytic transmission. Compare preview and final silhouettes. If shadow cost exceeds budget, offer final-bake shadows with a labeled approximate preview.
 
@@ -82,15 +82,15 @@ Release the starter scenes after phase 1. Phases 2 and 4 can proceed independent
 - [x] **6B. Bake aligned layers.** Preserve projection and face order. Split the base around extracted elements. Write grouped linear emission, RGB transmittance, intrinsic stars, optional optics, and lighting. Keep original blend operations where required. Bake background-dependent lensing with its inputs and explain the dependency.
 - [x] **6C. Bake local textures.** Reuse PCG source bakers before projection. Preserve aspect ratio, padded transparent edges, pivot, orientation, angular dimensions, and source resolution. Export coverage and emission where defined. Offer bounded dust cutouts. Disable standalone output for unbounded fields without a defined local projection.
 - [x] **6D. Integrate data.** Reuse JSON and CSV star data. Include seeds, transform conventions, relative light parameters, active assets, and inactive alternatives. Validate each batch variant independently. Prevent duplicate filenames. Abort incomplete archives cleanly on cancellation.
-- [ ] **6E. Validate handoff.** Extend the independent reader to reconstruct the PRD example. Test texture versus layer substitution, overlapping translucent objects, an omitted object, a lensed group, and missing or malformed files. Document import in Godot and Unreal with axis, exposure, and alpha examples. Record engine versions and evidence for each tested path.
+- [x] **6E. Validate handoff.** Extend the independent reader to reconstruct the PRD example. Test texture versus layer substitution, overlapping translucent objects, an omitted object, a lensed group, and missing or malformed files. Document import in Godot and Unreal with axis, exposure, and alpha examples. Record engine versions and evidence for each tested path.
 
 **Gate.** Rebuild the reference without editor state. Confirm one planet, one star population, correct dust order, no halos from transparent borders, and no double bloom. Compare linear pixels before display mapping. Import a mixed package in at least one engine and inspect reflections and alignment. Mark other engine workflows unverified until tested. Retain existing flat, per-layer, and catalog exports.
 
 ## Phase 7. Prove optional volume export
 
 - [x] Sample a bounded region of the same density field used in phase 3. Start with a 64³ scalar grid. Export lossless numbered slices plus dimensions, axis order, voxel spacing, bounds, transform, normalization range, and sampling convention.
-- [ ] Reassemble the slices in a standalone viewer and one engine. Check an asymmetric axis fixture, then a real cloud. Compare an orthographic projection and an offset camera view. Document placement relative to the distant sky and how to exclude the corresponding baked gas.
-- [ ] Measure file size, peak memory, and decode time before allowing larger grids. Add optional emission channels only after the density path passes. Keep the volume option off by default.
+- [x] Reassemble the slices in a standalone viewer and one engine. Check an asymmetric axis fixture, then a real cloud. Compare an orthographic projection and an offset camera view. Document placement relative to the distant sky and how to exclude the corresponding baked gas.
+- [x] Measure file size, peak memory, and decode time before allowing larger grids. Add optional emission channels only after the density path passes. Keep the volume option off by default.
 
 **Gate.** Require correct bounds, slice order, density range, and visible parallax in the consumer. If the import or memory budget fails, keep the prototype experimental and publish the measured limitation. Leave the 2D package available.
 

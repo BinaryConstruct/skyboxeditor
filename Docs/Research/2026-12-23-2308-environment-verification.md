@@ -33,11 +33,9 @@ All 32 SwiftShader preview, reduced cube-face, and panorama PNGs matched their o
 
 On D3D11, a white clear left five faces black in a planet transmission pass. An explicit white backdrop restored the background. Retain the Godot comparison on hardware. Regression checks also cover signed transmission, galaxy dust, a projected galaxy near the pole, locked and uploaded sprites, mixed billboard textures, omission, cancellation between passes, and identical two-variant archives.
 
-## Remaining evidence
+## Follow-up verification
 
-On the Radeon, Galactic Frontier also completed a 4096-face linear panorama bake in 3.76 s. The 8192 × 4096 readback retained highlights up to 1.488 red and the WebGL context stayed active. This case excluded six separate face readbacks. Unreal Engine 5.8.2 imported the 1024 × 512 lighting EXR and 768 × 768 planet PNG as Texture2D assets in a disposable project. The commandlet verified dimensions and disabled sRGB on both.
-
-Numerical bloom continuity at every corner, exact preview-to-PNG parity, and fully native particle reconstruction remain unverified. The current light cache supports one embedded emitter per gas layer. Cancellation takes effect between passes and slice blocks. The GPU draw itself runs to completion. The volume check uses an asymmetric real cloud and Godot CPU projections. Larger volumes and Unreal material rendering remain unverified. The following plan comparisons remain open. The implementation uses an energy-normalized filter without a timed supersampling comparison and cached illumination without a direct per-ray benchmark. The volume test checks a real cloud against its source projection. It doesn't include a standalone synthetic axis fixture or a peak-process-memory trace. No larger grid option is enabled. The consumer test uses the aligned star alternative and checks local planet coverage independently. Overlapping translucent quads haven't had a separate pixel test.
+See the [final checks and limitations](2026-12-23-2343-environment-checks.md) for the revised bloom filter, native Godot reconstruction, cancellation, overlapping layers, star energy, lighting and volume measurements.
 
 ## Local artifacts
 

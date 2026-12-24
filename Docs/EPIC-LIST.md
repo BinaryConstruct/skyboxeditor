@@ -4,7 +4,7 @@ High-level goals, status, and current focus. Update whenever a goal is
 added, completed, blocked, materially descoped, or superseded.
 
 **Current focus:** E10 environment verification and E8 layer consolidation.
-[Results and open checks](Research/2026-12-23-2308-environment-verification.md)
+[Environment verification and limitations](Research/2026-12-23-2343-environment-checks.md)
 
 ## Shipped
 
@@ -50,7 +50,8 @@ added, completed, blocked, materially descoped, or superseded.
 - **E10 — Procedural space environment authoring.** Implemented across phases 0–7.
   Galactic Frontier opens by default. The package supports aligned layers,
   movable textures, catalogs, and experimental density slices. Godot import
-  and reflections verified. Unreal texture import passed. Unreal scene rendering remains open.
+  and reflections verified. Native catalog and planet reconstruction passed.
+  Unreal texture import passed. Scene rendering was excluded from verification.
   [PRD](Plans/2026-12-23-2219-prd-space-environments.md) ·
   [Phased implementation plan](Plans/2026-12-23-2219-task-space-environments.md)
 
