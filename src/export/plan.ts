@@ -4,7 +4,7 @@ export type Mode = 'bake'|'layer'|'texture'|'both'|'data'|'omit';
 export function choices(l:Layer):Mode[]{
   const result:Mode[]=['bake','omit'];
   if(l.type!=='blackhole') result.push('layer');
-  if(['sun','planet','sprite'].includes(l.type)&&!(l.type==='sprite'&&l.texture.toLowerCase().endsWith('.exr'))) result.push('texture','both');
+  if(['sun','planet','sprite','galaxy'].includes(l.type)&&!(l.type==='sprite'&&l.texture.toLowerCase().endsWith('.exr'))) result.push('texture','both');
   if(['galaxy','points','billboards'].includes(l.type)) result.push('data');
   return result;
 }
@@ -12,6 +12,7 @@ export function choices(l:Layer):Mode[]{
 export function delivery(l:Layer):Mode{
   if(l.delivery && choices(l).includes(l.delivery as Mode)) return l.delivery as Mode;
   if(l.type==='blackhole')return 'bake';
+  if(l.type==='galaxy')return 'layer';
   if(l.type==='sprite'&&l.texture.toLowerCase().endsWith('.exr'))return 'layer';
   if(choices(l).includes('both'))return 'both';
   return l.depthGroup==='distant' && l.type!=='points'?'bake':'layer';

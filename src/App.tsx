@@ -96,7 +96,7 @@ export default function App() {
     const scene = new PreviewScene(canvas);
     sceneRef.current = scene;
     if (import.meta.env.MODE === 'verification') {
-      Object.assign(window, { sky: scene, stack: () => layersRef.current });
+      Object.assign(window, { sky: scene, stack: () => layersRef.current, environmentPackage, addSpriteAsset, defaultLayer, openProjectBundle });
     }
 
     // viewport drag-to-place: commit the final lon/lat into layer state

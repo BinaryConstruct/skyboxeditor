@@ -15,8 +15,8 @@ import {floatToPngBlob} from './exporter';
 const json=(v:unknown)=>strToU8(JSON.stringify(v,null,2));
 const bytes=async(b:Blob)=>new Uint8Array(await b.arrayBuffer());
 const unlit=(l:Layer):Layer=>l.type==='points'?{...l,halo:0,spikes:0}:l;
-async function exr(data:Float32Array,size:number){
-  const texture=new DataTexture(data,2*size,size,RGBAFormat,FloatType);
+async function exr(data:Float32Array,size:number,width=2*size){
+  const texture=new DataTexture(data,width,size,RGBAFormat,FloatType);
   try {return await new EXRExporter().parse(texture,{type:HalfFloatType});}
   finally{texture.dispose();}
 }
@@ -89,7 +89,13 @@ export async function environmentPackage(scene:PreviewScene,stack:Layer[],size:n
       const mode=segment.mode;
       progress((k+1)+'/'+count+' · '+name);
       const part:Record<string,unknown>={ids,active:mode==='both'?'texture':mode};
-      if(mode==='texture'||mode==='both'){
+      if((mode==='texture'||mode==='both') && l.type==='galaxy'){
+        const {light,through,...meta}=await scene.localGalaxy(l,Math.min(size,2048));
+        part.texture={...meta,pivot:[.5,.5],uv:[0,0,1,1],
+          path:add(name+'-local.exr',await exr(light,meta.height,meta.width)),
+          transmission:add(name+'-local-through.exr',await exr(through,meta.height,meta.width)),
+          channels:'linear RGB, light + through * background'};
+      } else if(mode==='texture'||mode==='both'){
         const {png,...meta}=await scene.localTexture(l);
         part.texture={...meta,path:add(name+'.png',await bytes(png)),pivot:[.5,.5],uv:[0,0,1,1],
           channels:'linear RGB and coverage A',blend:[l.sourceBlendFactor,l.destBlendFactor]};

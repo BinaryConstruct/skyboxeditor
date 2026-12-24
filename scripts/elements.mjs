@@ -1,0 +1,53 @@
+import {preview} from 'vite'
+import {chromium} from 'playwright'
+import {writeFileSync} from 'node:fs'
+import {unzipSync} from 'fflate'
+import {EXRLoader} from 'three/addons/loaders/EXRLoader.js'
+import {FloatType} from 'three'
+import assert from 'node:assert/strict'
+const server=await preview({preview:{host:'127.0.0.1'}})
+const browser=await chromium.launch({args:['--use-angle=d3d11']})
+const timer=setTimeout(()=>process.exit(2),135000)
+try {
+ const p=await browser.newPage()
+ await p.goto(server.resolvedUrls.local[0]+'?preset=deep-interstellar')
+ await p.waitForFunction(()=>window.stack?.().length)
+ const result=await p.evaluate(async()=>{
+   const as=(type,fields)=>Object.assign(defaultLayer(type),fields)
+   const galaxy=as('galaxy',{delivery:'both',apparentSize:.24,dirLatDeg:83,dust:.95})
+   const img=document.createElement('canvas')
+   img.width=img.height=32
+   img.getContext('2d').fillRect(5,5,22,22)
+   const id=addSpriteAsset('test.png',Uint8Array.from(atob(img.toDataURL().split(',')[1]),c=>c.charCodeAt(0)),'image/png',true).id
+   const sprite=as('sprite',{texture:id,locked:true,delivery:'both'})
+   const mix=as('billboards',{texture:'',textureMix:['proc:point','proc:halo'],numBillboards:6})
+   const mask=as('noise',{sourceBlendFactor:'zero',destBlendFactor:'one_minus_src_colour',innerColor:{r:2,g:2,b:2,a:1},outerColor:{r:2,g:2,b:2,a:1}})
+   const signal=new AbortController()
+   const run=async(items,n=1)=>new Uint8Array(await (await environmentPackage(sky,items,128,n,signal.signal,()=>{})).arrayBuffer())
+   const all=await run([galaxy,sprite,mix,mask,{...sprite,texture:'user:unused',delivery:'omit'}])
+   const opened=openProjectBundle(all)
+   const a=await run([mix],2),b=await run([mix],2)
+   signal.abort()
+   let cancelled=false
+   try{await run([mix])}catch(e){cancelled=e.name==='AbortError'}
+   return {bytes:Array.from(all),assets:opened.assets.map(a=>[a.fileName,a.occludes]),count:opened.layers.length,
+     same:a.length===b.length&&a.every((v,i)=>v===b[i]),cancelled}
+ })
+ const files=unzipSync(Uint8Array.from(result.bytes))
+ assert(result.same && result.cancelled)
+ assert.deepEqual(result.assets,[['test.png',true]])
+ assert.equal(result.count,4)
+ const decode=name=>new EXRLoader().setDataType(FloatType).parse(files[name].slice().buffer).data
+ assert(decode('part-001-through.exr').some(v=>v<.98))
+ assert(decode('part-004-through.exr')[0]<-.99)
+ const light=Array.from(decode('part-001-local.exr'))
+ const png=await p.evaluate(data=>{
+   const c=document.createElement('canvas');c.width=c.height=128
+   const g=c.getContext('2d'),im=g.createImageData(128,128)
+   data.forEach((v,i)=>im.data[i]=i%4===3?255:255*Math.sqrt(v))
+   g.putImageData(im,0,0)
+   return c.toDataURL().split(',')[1]
+ },light)
+ writeFileSync('samples/galaxy.png',Buffer.from(png,'base64'))
+ console.log('Galaxy, negative transmission, mixed textures, sprite roundtrip, cancellation, deterministic batch passed')
+}finally{clearTimeout(timer);await browser.close();server.httpServer.close()}

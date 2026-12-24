@@ -1,3 +1,4 @@
+import {galaxyElement} from './element';
 import {buildCloud} from './cloud';
 import { Display, displayCube } from './display';
 import { stellarVertex, stellarFragment } from './stellar';
@@ -1316,6 +1317,15 @@ export class PreviewScene {
       default:
         return null;
     }
+  }
+
+  async localGalaxy(layer: Extract<Layer,{type:'galaxy'}>,size:number) {
+    await Promise.all(['proc:point','proc:dust-blob'].map(loadFlareTexture));
+    const obj=this.buildLayer(layer,0,true);
+    try {
+      await new Promise(r=>setTimeout(r,0));
+      return galaxyElement(this.renderer,obj.group,galaxyBasis(layer).center,SKY_RADIUS,size);
+    } finally {obj.dispose();}
   }
 
   async localTexture(layer:Layer) {
