@@ -3,8 +3,8 @@
 High-level goals, status, and current focus. Update whenever a goal is
 added, completed, blocked, materially descoped, or superseded.
 
-**Current focus:** Layer/PCG consolidation
-([plan](Plans/2026-07-16-prd-layer-pcg-consolidation.md)) — awaiting go.
+**Current focus:** E10 environment verification and E8 layer consolidation.
+[Results and open checks](Research/2026-12-23-2308-environment-verification.md)
 
 ## Shipped
 
@@ -47,11 +47,10 @@ added, completed, blocked, materially descoped, or superseded.
   layer type), spec-driven from one param table.
   [Plans/2026-07-16-prd-layer-pcg-consolidation.md](Plans/2026-07-16-prd-layer-pcg-consolidation.md)
 
-## Proposed
-
-- **E10 — Procedural space environment authoring.** Modernize stars, gas,
-  lighting, composition, and presets. Export a complete sky or combine
-  aligned layers, movable textures, catalogs, and optional volume slices.
+- **E10 — Procedural space environment authoring.** Implemented across phases 0–7.
+  Galactic Frontier opens by default. The package supports aligned layers,
+  movable textures, catalogs, and experimental density slices. Godot import
+  and reflections verified. Unreal texture import passed. Unreal scene rendering remains open.
   [PRD](Plans/2026-12-23-2219-prd-space-environments.md) ·
   [Phased implementation plan](Plans/2026-12-23-2219-task-space-environments.md)
 

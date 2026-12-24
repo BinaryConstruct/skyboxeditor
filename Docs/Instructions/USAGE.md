@@ -1,8 +1,9 @@
 # Using BinaryConstruct Skybox Editor
 
 Everything runs in your browser at [skyboxeditor.com](https://skyboxeditor.com) —
-no account, no install. Scenes are deterministic: the same seeds always
-produce the same pixels, so a saved scene re-renders identically anywhere.
+no account, no install. Seeds reproduce the same generated scene. GPU precision can affect individual pixels.
+
+See [Author a space environment](ENVIRONMENTS.md) for composition, lighting, and package export.
 
 ## Viewport
 

@@ -21,6 +21,8 @@ Enable **Stellar profile** on a point layer or **Sculpted gas** on a volumetric 
   <img src="Docs/images/black-hole.png" alt="Geodesic-lensed black hole with accretion disc, bending a background galaxy" width="580" />
 </p>
 
+[Export layers, movable textures, star catalogs, and density slices](Docs/Instructions/ENVIRONMENTS.md) to reconstruct a scene in a game engine.
+
 ## Features
 
 - **Layer stack** composited with per-layer blend factors:

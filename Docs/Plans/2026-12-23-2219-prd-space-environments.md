@@ -1,6 +1,6 @@
 ---
 task: Author and export procedural space environments
-status: proposed
+status: implementation under verification
 created: 2026-12-23
 updated: 2026-12-23
 ---
@@ -8,6 +8,8 @@ updated: 2026-12-23
 # E10. Procedural space environment authoring
 
 [Phased implementation plan](2026-12-23-2219-task-space-environments.md) · [Product vision](../Design/VISION.md) · [Roadmap](../EPIC-LIST.md)
+
+[Implementation evidence and remaining checks](../Research/2026-12-23-2308-environment-verification.md)
 
 ## Product decision
 
