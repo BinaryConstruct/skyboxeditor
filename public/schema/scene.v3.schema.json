@@ -1017,6 +1017,30 @@
               },
               "warmth": {
                 "type": "number"
+              },
+              "sculpted": {
+                "type": "boolean"
+              },
+              "shape": {
+                "type": "string"
+              },
+              "stretch": {
+                "type": "number"
+              },
+              "erosion": {
+                "type": "number"
+              },
+              "lightX": {
+                "type": "number"
+              },
+              "lightY": {
+                "type": "number"
+              },
+              "shadow": {
+                "type": "number"
+              },
+              "emission": {
+                "type": "number"
               }
             },
             "required": [

@@ -63,6 +63,8 @@ const OPTIONAL: Record<LayerType, Record<string, FieldKind>> = {
 };
 
 const extensions: Partial<Record<LayerType, Record<string, FieldKind>>> = {
+  volumetric: { sculpted:'bool', shape:'string', stretch:'real', erosion:'real', lightX:'real',
+    lightY:'real', shadow:'real', emission:'real' },
   points: { stellar: 'bool', clusters: 'real', halo: 'real', spikes: 'real' },
 };
 const environmentFields: Record<string, FieldKind> = {

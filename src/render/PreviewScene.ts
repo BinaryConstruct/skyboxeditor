@@ -1,3 +1,4 @@
+import {buildCloud} from './cloud';
 import { Display, displayCube } from './display';
 import { stellarVertex, stellarFragment } from './stellar';
 /**
@@ -565,7 +566,8 @@ export class PreviewScene {
     });
   }
 
-  private buildLayer(layer: Layer, index: number): LayerObject {
+  private buildLayer(layer: Layer, index: number, final=false, pass:'both'|'transmission'|'emission'='both'): LayerObject {
+    if(layer.type==='volumetric' && layer.sculpted) return buildCloud(this.renderer,layer,index,SKY_RADIUS,pass,final);
     switch (layer.type) {
       case 'noise': return this.buildNoiseLayer(layer, index);
       case 'points': return this.buildPointsLayer(layer, index);
@@ -1323,6 +1325,7 @@ export class PreviewScene {
     wantExr = false,
     wantFaces = true,
     finish = false,
+    pass:'both'|'transmission'|'emission'='both',
   ): Promise<{
     faces: Float32Array[];
     displayPixels?: Float32Array;
@@ -1355,7 +1358,7 @@ export class PreviewScene {
     let displayPixels: Float32Array | undefined;
     let eqRt: THREE.WebGLRenderTarget | undefined;
     try {
-    objs = exportLayers.map((l, i) => this.buildLayer(l, i));
+    for(const layer of exportLayers) objs.push(this.buildLayer(layer,objs.length,true,pass));
     // wait for async layer content (star catalog) and texture callbacks
     await Promise.all(objs.map((o) => o.ready ?? Promise.resolve()));
     await new Promise((r) => setTimeout(r, 0));

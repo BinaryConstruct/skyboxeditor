@@ -345,7 +345,14 @@ function BillboardsControls({ layer, set, userSprites }: { layer: BillboardsLaye
 function VolumetricControls({ layer, set }: { layer: VolumetricLayer; set: Setter }) {
   return (
     <>
-      <Group title="Density field">
+      <CheckField label="Sculpted gas" value={!!layer.sculpted} onChange={(sculpted)=>set({sculpted})} />
+      {layer.sculpted ? <Group title="Structure and illumination">
+        <SelectField label="Shape" value={layer.shape??'cloud'} options={['cloud','pillars','shell','band'].map(value=>({value,label:value}))} onChange={shape=>set({shape})} />
+        {([['stretch','Stretch',2,0.2,6],['erosion','Erosion',0.7,0,2],['scale','Scale',2,0.1,8],['warpStrength','Warp',0.5,0,2],
+          ['shelfAmount','Shelf',0.25,0,1],['lightX','Light X',0.2,-1,1],['lightY','Light Y',0.12,-1,1],
+          ['shadow','Shadow',4,0,16],['emission','Emission',1,0,8]] as const).map(([key,label,initial,min,max])=>
+          <SliderField key={key} label={label} value={layer[key]??initial} min={min} max={max} step={0.01} onChange={v=>set({[key]:v})} />)}
+      </Group> : <Group title="Density field">
         <SelectField
           label="Type"
           value={layer.noiseType}
@@ -365,16 +372,16 @@ function VolumetricControls({ layer, set }: { layer: VolumetricLayer; set: Sette
         {layer.warpStrength > 0 && (
           <SliderField label="Warp scale" value={layer.warpScale} min={0.1} max={4} step={0.05} onChange={(warpScale) => set({ warpScale })} />
         )}
-      </Group>
+      </Group>}
       <Group title="Raymarch">
         <SliderField label="Steps" value={layer.steps} min={8} max={96} integer onChange={(steps) => set({ steps })} />
         <SliderField label="Density" value={layer.density} min={0} max={20} step={0.1} onChange={(density) => set({ density })} />
         <SliderField label="Absorption" value={layer.absorption} min={0} max={10} step={0.1} onChange={(absorption) => set({ absorption })} />
-        <SliderField label="Shell inner" value={layer.shellInner} min={0.05} max={3} step={0.05} onChange={(shellInner) => set({ shellInner })} />
-        <SliderField label="Shell outer" value={layer.shellOuter} min={0.1} max={4} step={0.05} onChange={(shellOuter) => set({ shellOuter })} />
+        {!layer.sculpted && <><SliderField label="Shell inner" value={layer.shellInner} min={0.05} max={3} step={0.05} onChange={(shellInner) => set({ shellInner })} />
+        <SliderField label="Shell outer" value={layer.shellOuter} min={0.1} max={4} step={0.05} onChange={(shellOuter) => set({ shellOuter })} /></>}
       </Group>
       <Group title="Color">
-        <CheckField
+        {!layer.sculpted && <CheckField
           label="Use ramp"
           value={!!layer.colorRamp}
           onChange={(on) =>
@@ -387,14 +394,14 @@ function VolumetricControls({ layer, set }: { layer: VolumetricLayer; set: Sette
                 : undefined,
             })
           }
-        />
-        {!layer.colorRamp && (
+        />}
+        {(layer.sculpted || !layer.colorRamp) && (
           <>
             <ColorField label="Inner" value={layer.innerColor} onChange={(innerColor) => set({ innerColor })} />
             <ColorField label="Outer" value={layer.outerColor} onChange={(outerColor) => set({ outerColor })} />
           </>
         )}
-        {layer.colorRamp && (
+        {!layer.sculpted && layer.colorRamp && (
           <RampEditor stops={layer.colorRamp} onChange={(colorRamp) => set({ colorRamp })} />
         )}
       </Group>

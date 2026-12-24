@@ -156,6 +156,14 @@ export interface BillboardsLayer extends LayerCommon, MaskParams {
  * emission + absorption through a warped-noise density shell.
  */
 export interface VolumetricLayer extends LayerCommon {
+  sculpted?: boolean;
+  shape?: string;
+  stretch?: number;
+  erosion?: number;
+  lightX?: number;
+  lightY?: number;
+  shadow?: number;
+  emission?: number;
   type: 'volumetric';
   noiseType: NoiseType;
   octaves: number;
