@@ -38,7 +38,7 @@ try {
    if(!size) continue
    const result=await page.evaluate(async size=>{
     const t=performance.now()
-    const {faces,equirect:eq}=await sky.bakeExport(stack().filter(l=>l.visible!==false),size,true)
+    const {faces,equirect:eq,displayPixels}=await sky.bakeExport(stack().filter(l=>l.visible!==false),size,true,false,true,true)
     const ms=performance.now()-t
     function png(data,w,h,width){
      const c=document.createElement('canvas');c.width=w;c.height=h
@@ -49,7 +49,7 @@ try {
      const g=b.getContext('2d');g.translate(0,b.height);g.scale(1,-1);g.drawImage(c,0,0,width,b.height)
      return b.toDataURL().split(',')[1]
     }
-    return {ms,images:[png(eq.data,eq.width,eq.height,1024),...faces.map(f=>png(f,size,size,256))]}
+    return {ms,images:[png(displayPixels??eq.data,eq.width,eq.height,1024),...faces.map(f=>png(f,size,size,256))]}
    },size)
    stats[size]=result.ms
    result.images.forEach((v,i)=>save('-'+size+'-'+i+'.png',Buffer.from(v,'base64')))

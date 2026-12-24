@@ -64,6 +64,15 @@ export function Inspector({ layer, userSprites = [], onChange }: InspectorProps)
         <SeedField label="Seed" value={layer.seed} onChange={(seed) => set({ seed })} />
       </Group>
 
+      <Group title="Environment">
+        <CheckField label="AgX (first visible enabled layer sets sky)" value={layer.exposure !== undefined} onChange={(on) => set({ exposure:on?0:undefined })} />
+        {layer.exposure !== undefined && <>
+          <SliderField label="Exposure (EV)" value={layer.exposure} min={-8} max={6} step={0.1} onChange={(exposure)=>set({exposure})} />
+          <SliderField label="Bloom" value={layer.bloom??0} min={0} max={2} step={0.05} onChange={(bloom)=>set({bloom})} />
+          <SliderField label="Warmth" value={layer.warmth??0} min={-0.7} max={0.7} step={0.01} onChange={(warmth)=>set({warmth})} />
+        </>}
+        <CheckField label="Include in lighting" value={layer.lighting!==false} onChange={(lighting)=>set({lighting})} />
+      </Group>
       {layer.type === 'noise' && <NoiseControls layer={layer} set={set} />}
       {layer.type === 'points' && <PointsControls layer={layer} set={set} />}
       {layer.type === 'billboards' && (

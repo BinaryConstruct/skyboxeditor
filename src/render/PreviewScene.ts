@@ -1,3 +1,4 @@
+import { Display, displayCube } from './display';
 import { stellarVertex, stellarFragment } from './stellar';
 /**
  * Skybox preview: camera at the origin looking out, layers composited on a
@@ -110,6 +111,8 @@ function galaxyBasis(layer: Extract<Layer, { type: 'galaxy' }>): {
 }
 
 export class PreviewScene {
+  private display = new Display();
+  private stack: Layer[] = [];
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
   private camera: THREE.PerspectiveCamera;
@@ -243,7 +246,10 @@ export class PreviewScene {
 
     this.renderer.setAnimationLoop(() => {
       this.controls.update();
-      this.renderer.render(this.scene, this.camera);
+      const look = this.stack.find(l => l.exposure !== undefined && l.visible !== false);
+      if (look && !this.skyHidden && this.renderer.extensions.has('EXT_color_buffer_float'))
+        this.display.draw(this.renderer,this.scene,this.camera,look);
+      else this.renderer.render(this.scene, this.camera);
     });
 
     // debug handle for diagnostics/tests
@@ -252,6 +258,7 @@ export class PreviewScene {
 
   /** Rebuild displayed objects from the layer stack (file order = draw order). */
   setLayers(layers: Layer[]): void {
+    this.stack = layers.slice();
     for (const obj of this.layerObjects) {
       this.scene.remove(obj.group);
       obj.dispose();
@@ -271,6 +278,7 @@ export class PreviewScene {
 
   /** Rebuild a single (dirty) layer in place, preserving its visibility. */
   updateLayer(index: number, layer: Layer): void {
+    this.stack[index] = layer;
     const old = this.layerObjects[index];
     if (!old) return;
     const visible = layer.visible !== false;
@@ -944,6 +952,7 @@ export class PreviewScene {
   }
 
   setLayerVisible(index: number, visible: boolean): void {
+    if (this.stack[index]) this.stack[index] = {...this.stack[index],visible};
     const obj = this.layerObjects[index];
     if (obj) {
       obj.appVisible = visible;
@@ -1313,8 +1322,10 @@ export class PreviewScene {
     wantEquirect: boolean,
     wantExr = false,
     wantFaces = true,
+    finish = false,
   ): Promise<{
     faces: Float32Array[];
+    displayPixels?: Float32Array;
     equirect?: { width: number; height: number; data: Float32Array };
     exr?: Uint8Array;
   }> {
@@ -1340,6 +1351,8 @@ export class PreviewScene {
     this.bhCaptureSize = Math.min(Math.max(512, size), 2048);
     let objs: LayerObject[] = [];
     let rt: THREE.WebGLCubeRenderTarget | undefined;
+    let graded: THREE.WebGLCubeRenderTarget | undefined;
+    let displayPixels: Float32Array | undefined;
     let eqRt: THREE.WebGLRenderTarget | undefined;
     try {
     objs = exportLayers.map((l, i) => this.buildLayer(l, i));
@@ -1363,11 +1376,13 @@ export class PreviewScene {
     const cam = new THREE.CubeCamera(0.1, SKY_RADIUS * 4, rt);
     cam.update(this.renderer, bakeScene);
 
+    const settings = finish && layers.find(l => l.exposure !== undefined);
+    if (settings) graded = displayCube(this.renderer,rt,settings);
     const faces: Float32Array[] = [];
     if (wantFaces) {
       for (let face = 0; face < 6; face++) {
         const buf = new Uint16Array(size * size * 4);
-        this.renderer.readRenderTargetPixels(rt, 0, 0, size, size, buf, face);
+        this.renderer.readRenderTargetPixels(graded ?? rt, 0, 0, size, size, buf, face);
         faces.push(halfBufferToFloat(buf));
       }
     }
@@ -1409,17 +1424,25 @@ export class PreviewScene {
         });
       }
 
+      if (graded && wantEquirect) {
+        eqMat.uniforms.cubeMap.value=graded.texture;
+        this.renderer.setRenderTarget(eqRt);
+        try { this.renderer.render(eqScene,eqCam); } finally { this.renderer.setRenderTarget(prevTarget); }
+        this.renderer.readRenderTargetPixels(eqRt,0,0,w,h,half);
+        displayPixels=halfBufferToFloat(half);
+      }
       quad.geometry.dispose();
       eqMat.dispose();
     }
 
-    return { faces, equirect, exr };
+    return { faces, equirect, exr, displayPixels };
     } finally {
       // GPU resources must go even when a readback/EXR step throws
       this.bhCaptureSize = prevCapture;
       for (const o of objs) o.dispose();
       rt?.dispose();
       eqRt?.dispose();
+      graded?.dispose();
     }
   }
 
@@ -1443,6 +1466,7 @@ export class PreviewScene {
     this.endDrag(false);
     this.setPcgPreview(null);
     this.renderer.setAnimationLoop(null);
+    this.display.dispose();
     this.setLayers([]);
     this.controls.dispose();
     this.renderer.dispose();

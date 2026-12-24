@@ -5,6 +5,8 @@
       "type": "points",
       "sourceId": "field",
       "name": "Distant field",
+      "exposure": -1.3,
+      "bloom": 0.35,
       "seed": 23,
       "stellar": true,
       "colorMode": "blackbody",

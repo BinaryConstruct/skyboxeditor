@@ -280,9 +280,9 @@ export default function App() {
     setSaving(true);
     try {
       let preview: Uint8Array | null = null;
-      const bake = await scene.bakeExport(layers.filter((l) => l.visible !== false), 128, true);
+      const bake = await scene.bakeExport(layers.filter((l) => l.visible !== false), 128, true, false, false, true);
       if (bake.equirect) {
-        const blob = await floatToPngBlob(bake.equirect.data, bake.equirect.width, bake.equirect.height);
+        const blob = await floatToPngBlob(bake.displayPixels ?? bake.equirect.data, bake.equirect.width, bake.equirect.height);
         preview = new Uint8Array(await blob.arrayBuffer());
       }
       downloadBlob(
@@ -309,12 +309,12 @@ export default function App() {
     for (let k = 0; k < count; k++) {
       setBatchProgress(`${k + 1}/${count}`);
       const vLayers = variantLayers(visibleLayers, k);
-      const { faces, equirect, exr } = await scene.bakeExport(
+      const { faces, equirect, exr, displayPixels } = await scene.bakeExport(
         vLayers,
         exportSize,
         exportEquirect || exportHdr,
         exportExr,
-        exportFaces,
+        exportFaces, true,
       );
       const tag = `v${String(k + 1).padStart(2, '0')}`;
       if (exportFaces) {
@@ -325,7 +325,7 @@ export default function App() {
         }
       }
       if (exportEquirect && equirect) {
-        const blob = await floatToPngBlob(equirect.data, equirect.width, equirect.height);
+        const blob = await floatToPngBlob(displayPixels ?? equirect.data, equirect.width, equirect.height);
         entries[`${tag}/${presetName}-equirect.png`] = new Uint8Array(await blob.arrayBuffer());
       }
       if (exportHdr && equirect) {
@@ -391,7 +391,7 @@ export default function App() {
         }
       }
       if (exportEquirect && bake.equirect) {
-        const blob = await floatToPngBlob(bake.equirect.data, bake.equirect.width, bake.equirect.height);
+        const blob = await floatToPngBlob(bake.displayPixels ?? bake.equirect.data, bake.equirect.width, bake.equirect.height);
         refs.image = `${prefix}/equirect.png`;
         entries[refs.image] = new Uint8Array(await blob.arrayBuffer());
       }
@@ -437,7 +437,7 @@ export default function App() {
 
     // fully baked / flattened cubemap of the whole stack
     setBatchProgress('composite');
-    const flattened = await scene.bakeExport(visibleLayers, exportSize, wantEquirect, exportExr, exportFaces);
+    const flattened = await scene.bakeExport(visibleLayers, exportSize, wantEquirect, exportExr, exportFaces, true);
     const compositeRefs = await writeImages('composite', flattened);
 
     entries['composite.json'] = strToU8(
@@ -472,12 +472,12 @@ export default function App() {
         setExportOpen(false);
         return;
       }
-      const { faces, equirect, exr } = await scene.bakeExport(
+      const { faces, equirect, exr, displayPixels } = await scene.bakeExport(
         visibleLayers,
         exportSize,
         exportEquirect || exportHdr,
         exportExr,
-        exportFaces,
+        exportFaces, true,
       );
       if (exportFaces) {
         downloadBlob(
@@ -488,7 +488,7 @@ export default function App() {
       if (exportEquirect && equirect) {
         downloadBlob(
           `${presetName}-${exportSize}-equirect.png`,
-          await floatToPngBlob(equirect.data, equirect.width, equirect.height),
+          await floatToPngBlob(displayPixels ?? equirect.data, equirect.width, equirect.height),
         );
       }
       if (exportHdr && equirect) {
