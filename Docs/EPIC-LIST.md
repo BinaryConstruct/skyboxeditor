@@ -47,6 +47,14 @@ added, completed, blocked, materially descoped, or superseded.
   layer type), spec-driven from one param table.
   [Plans/2026-07-16-prd-layer-pcg-consolidation.md](Plans/2026-07-16-prd-layer-pcg-consolidation.md)
 
+## Proposed
+
+- **E10 — Procedural space environment authoring.** Modernize stars, gas,
+  lighting, composition, and presets. Export a complete sky or combine
+  aligned layers, movable textures, catalogs, and optional volume slices.
+  [PRD](Plans/2026-12-23-2219-prd-space-environments.md) ·
+  [Phased implementation plan](Plans/2026-12-23-2219-task-space-environments.md)
+
 ## Backlog / ideas
 
 - PCG component-layer refactor follow-ups:
