@@ -2,6 +2,7 @@
  * Layer stack: select, toggle visibility, reorder, duplicate, delete, add.
  * File order = draw order (first = furthest back).
  */
+import { isSky } from '../core/atmosphere';
 import type { Layer, LayerType } from '../core/layers';
 
 const TYPE_LABELS: Record<LayerType, string> = {
@@ -70,7 +71,9 @@ export function LayerList({
             >
               {layer.visible === false ? '◌' : '●'}
             </button>
-            <span className={`badge badge-${layer.type}`}>{TYPE_LABELS[layer.type]}</span>
+            <span className={`badge badge-${layer.type}`}>
+              {isSky(layer) ? 'terrestrial' : TYPE_LABELS[layer.type]}
+            </span>
             <span className="layer-name" title={layer.name}>{layer.name}</span>
             <span className="row-actions">
               {isPositional(layer) && (
