@@ -1,3 +1,4 @@
+import { stellarVertex, stellarFragment } from './stellar';
 /**
  * Skybox preview: camera at the origin looking out, layers composited on a
  * sky sphere around it, in file order (0 = furthest back), each with its own
@@ -1069,9 +1070,10 @@ export class PreviewScene {
 
     const material = new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3,
-      vertexShader: POINTS_VERT,
-      fragmentShader: POINTS_FRAG,
-      uniforms: { sizeScale: { value: this.starZoomFactor() } },
+      vertexShader: layer.stellar ? stellarVertex : POINTS_VERT,
+      fragmentShader: layer.stellar ? stellarFragment : POINTS_FRAG,
+      uniforms: { sizeScale: { value: this.starZoomFactor() },
+        halo: { value: layer.halo ?? 0 }, spikes: { value: layer.spikes ?? 0 } },
     });
     applyBlend(material, layer.sourceBlendFactor, layer.destBlendFactor);
 

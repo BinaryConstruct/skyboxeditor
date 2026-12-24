@@ -187,6 +187,12 @@ function PointsControls({ layer, set }: { layer: PointsLayer; set: Setter }) {
   return (
     <>
       <Group title="Stars">
+        <CheckField label="Stellar profile" value={!!layer.stellar} onChange={(stellar) => set({ stellar })} />
+        {layer.stellar && <>
+          {!layer.maskEnabled && <SliderField label="Clusters" value={layer.clusters ?? 0} min={0} max={0.9} step={0.01} onChange={(clusters) => set({ clusters })} />}
+          <SliderField label="Halo" value={layer.halo ?? 0} min={0} max={2} step={0.05} onChange={(halo) => set({ halo })} />
+          <SliderField label="Spikes" value={layer.spikes ?? 0} min={0} max={2} step={0.05} onChange={(spikes) => set({ spikes })} />
+        </>}
         <SliderField label="Count" value={layer.numPoints} min={0} max={100000} integer onChange={(numPoints) => set({ numPoints })} />
         <SliderField label="Size (px)" value={layer.pointSize} min={1} max={16} integer onChange={(pointSize) => set({ pointSize })} />
         <SliderField label="Size max" value={layer.pointSizeMax} min={0} max={16} integer onChange={(pointSizeMax) => set({ pointSizeMax })} />

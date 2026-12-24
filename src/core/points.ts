@@ -93,6 +93,21 @@ export function generatePoints(params: PointsLayer): PointStars {
     }
   }
 
+  if (params.stellar && params.clusters) {
+    // Draw anchors from the existing population to follow the galactic plane.
+    const rng = new MsvcRng((params.seed + 0xac31) >>> 0);
+    const anchors = Math.min(48, numPoints);
+    for (let i = anchors; i < numPoints; i++) {
+      if (rng.unit() >= params.clusters) continue;
+      const a = Math.min(anchors-1, Math.floor(rng.unit()*anchors))*3;
+      const width = 0.009 + 0.13 * rng.unit() ** 3;
+      const x = positions[a] + width * positions[i*3];
+      const y = positions[a+1] + width * positions[i*3+1];
+      const z = positions[a+2] + width * positions[i*3+2];
+      const len = Math.hypot(x,y,z);
+      positions.set([x/len,y/len,z/len],i*3);
+    }
+  }
   return { positions, colors };
 }
 

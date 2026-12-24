@@ -39,6 +39,14 @@ export interface RampStop {
 }
 
 export interface LayerCommon {
+  sourceId?: string;
+  fixedSeed?: boolean;
+  depthGroup?: string;
+  delivery?: string;
+  lighting?: boolean;
+  exposure?: number;
+  bloom?: number;
+  warmth?: number;
   name: string;
   seed: number;
   sourceBlendFactor: BlendFactor;
@@ -92,6 +100,10 @@ export interface NoiseLayer extends LayerCommon {
 }
 
 export interface PointsLayer extends LayerCommon, MaskParams {
+  stellar?: boolean;
+  clusters?: number;
+  halo?: number;
+  spikes?: number;
   type: 'points';
   numPoints: number;
   pointSize: number;

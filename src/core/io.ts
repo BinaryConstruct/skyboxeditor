@@ -62,6 +62,15 @@ const OPTIONAL: Record<LayerType, Record<string, FieldKind>> = {
   sprite: { hdrPower: 'real', hdrMultiplier: 'real', locked: 'bool', visible: 'bool' },
 };
 
+const extensions: Partial<Record<LayerType, Record<string, FieldKind>>> = {
+  points: { stellar: 'bool', clusters: 'real', halo: 'real', spikes: 'real' },
+};
+const environmentFields: Record<string, FieldKind> = {
+  sourceId: 'string', fixedSeed: 'bool', depthGroup: 'string', delivery: 'string',
+  lighting: 'bool', exposure: 'real', bloom: 'real', warmth: 'real',
+};
+const extraFields = (type: LayerType) => ({ ...environmentFields, ...extensions[type] });
+
 const FIELDS: Record<LayerType, Record<string, FieldKind>> = {
   noise: {
     ...COMMON,
@@ -440,19 +449,20 @@ export function exportLegacyXml(layers: Layer[]): string {
 // ---------------------------------------------------------------- JSON v2
 
 export interface ProjectJson {
-  version: 2;
+  version: 2 | 3;
   layers: Layer[];
 }
 
 export function toJsonString(layers: Layer[]): string {
-  const project: ProjectJson = { version: 2, layers };
+  const extended = layers.some(l => Object.keys(extraFields(l.type)).some(k => k in l));
+  const project: ProjectJson = { version: extended ? 3 : 2, layers };
   return JSON.stringify(project, null, 2);
 }
 
 export function fromJsonString(text: string): ImportResult {
   const raw = JSON.parse(text) as Partial<ProjectJson>;
-  if (raw.version !== 2 || !Array.isArray(raw.layers)) {
-    throw new Error('not a Spacescape v2 project file');
+  if ((raw.version !== 2 && raw.version !== 3) || !Array.isArray(raw.layers)) {
+    throw new Error('not a Spacescape v2 or v3 project file');
   }
 
   const warnings: string[] = [];
@@ -534,6 +544,12 @@ function normalizeLayer(entry: Record<string, unknown>, type: LayerType): Layer 
     } else {
       base[key] = kind === 'string' ? String(v) : coerceNumber(v, 0);
     }
+  }
+  for (const [key, kind] of Object.entries(extraFields(type))) {
+    const v = entry[key];
+    if ((kind === 'string' && typeof v === 'string') ||
+        (kind === 'bool' && typeof v === 'boolean') ||
+        (kind === 'real' && typeof v === 'number' && Number.isFinite(v))) base[key] = v;
   }
   if (base['visible'] === true) delete base['visible'];
 
@@ -663,8 +679,8 @@ export function validateProjectJson(raw: unknown): SchemaIssue | null {
     return { message: 'Root must be a JSON object like {"version":2,"layers":[…]}.' };
   }
   const obj = raw as Record<string, unknown>;
-  if (obj['version'] !== 2) {
-    return { message: `Expected "version": 2, got ${JSON.stringify(obj['version'])}.` };
+  if (obj['version'] !== 2 && obj['version'] !== 3) {
+    return { message: `Expected version 2 or 3, got ${JSON.stringify(obj['version'])}.` };
   }
   if (!Array.isArray(obj['layers'])) {
     return { message: '"layers" must be an array.' };
@@ -685,7 +701,7 @@ export function validateProjectJson(raw: unknown): SchemaIssue | null {
       };
     }
 
-    const schema = { ...FIELDS[type as LayerType], ...OPTIONAL[type as LayerType] };
+    const schema = { ...FIELDS[type as LayerType], ...OPTIONAL[type as LayerType], ...extraFields(type as LayerType) };
     for (const [key, value] of Object.entries(rec)) {
       if (key === 'type' || key === 'name') continue;
       const kind = schema[key];
@@ -709,7 +725,7 @@ export function validateProjectJson(raw: unknown): SchemaIssue | null {
  * https://skyboxeditor.com/schema/scene.v2.schema.json for AI-assisted scene
  * authoring; a snapshot test keeps the published file in sync.
  */
-export function buildSceneJsonSchema(): Record<string, unknown> {
+export function buildSceneJsonSchema(version: 2 | 3 = 2): Record<string, unknown> {
   const colorSchema = {
     type: 'object',
     properties: {
@@ -747,7 +763,7 @@ export function buildSceneJsonSchema(): Record<string, unknown> {
       type: { const: type },
       name: { type: 'string' },
     };
-    const schema = { ...FIELDS[type], ...OPTIONAL[type] };
+    const schema = { ...FIELDS[type], ...OPTIONAL[type], ...(version === 3 ? extraFields(type) : {}) };
     for (const [key, kind] of Object.entries(schema)) {
       const prop = kindSchema(kind);
       if (defaults[key] !== undefined) prop['default'] = defaults[key];
@@ -763,13 +779,13 @@ export function buildSceneJsonSchema(): Record<string, unknown> {
 
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
-    $id: 'https://skyboxeditor.com/schema/scene.v2.schema.json',
-    title: 'BinaryConstruct Skybox scene (v2)',
+    $id: `https://skyboxeditor.com/schema/scene.v${version}.schema.json`,
+    title: `BinaryConstruct Skybox scene (v${version})`,
     description: 'Layer stack composited bottom-to-top onto the sky. '
       + 'Same-seed documents render identically (deterministic generation).',
     type: 'object',
     properties: {
-      version: { const: 2 },
+      version: { const: version },
       layers: { type: 'array', items: { anyOf: layerVariants } },
     },
     required: ['version', 'layers'],
